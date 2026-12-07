@@ -45,7 +45,7 @@ function Select({ label, value, onChange, options }) {
       <select
         value={value}
         onChange={(e) => onChange(e.target.value)}
-        className="mt-1 w-full cursor-pointer rounded-lg border border-cyan-400/20 bg-[#0a0f1e] px-3 py-2.5 text-sm font-bold text-white outline-none focus:border-cyan-400/50"
+        className="mt-1 w-full cursor-pointer rounded-lg border border-cyan-400/20 bg-[#070b20] px-3 py-2.5 text-sm font-bold text-white outline-none focus:border-cyan-400/50"
       >
         {options.map((o) => (
           <option key={o.value} value={o.value}>
@@ -371,7 +371,7 @@ function TransferMode({ data, pending, proposalId, onProposal, onReview }) {
             </div>
             <button
               onClick={onReview}
-              className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 font-display text-sm font-bold text-[#030712] shadow-glow transition hover:bg-cyan-300"
+              className="mt-4 inline-flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg btn-neon px-4 py-2 font-display text-sm font-bold text-white transition"
             >
               <ArrowLeftRight className="h-4 w-4" /> Review in Redistribution
             </button>
@@ -416,8 +416,8 @@ export default function Compare() {
             onClick={() => setMode(m.id)}
             className={`min-h-[44px] cursor-pointer rounded-lg px-4 py-2 font-display text-sm font-bold transition ${
               mode === m.id
-                ? 'bg-cyan-400 text-[#030712] shadow-glow'
-                : 'border border-cyan-400/20 bg-[#0a0f1e] text-slate-300 hover:text-white'
+                ? 'btn-neon text-white'
+                : 'border border-cyan-400/20 bg-[#070b20] text-slate-300 hover:text-white'
             }`}
           >
             {m.label}

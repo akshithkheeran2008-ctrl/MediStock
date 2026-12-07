@@ -30,7 +30,7 @@ export default function Dashboard() {
         right={
           <button
             onClick={() => setPage('audit')}
-            className="flex cursor-pointer items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 font-sans text-xs font-bold text-black shadow-glow transition hover:bg-cyan-300"
+            className="flex cursor-pointer items-center gap-2 rounded-lg btn-neon px-4 py-2 font-sans text-xs font-bold text-white transition hover:bg-cyan-300"
           >
             Open Audit Trail <ArrowRight className="h-4 w-4" />
           </button>
@@ -42,38 +42,38 @@ export default function Dashboard() {
       <InstallCard />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Predicted Stockouts</div>
           <div className="font-display text-2xl font-bold text-rose-400">
             {kpis.predictedStockouts}
           </div>
           <div className="text-[10px] text-slate-400">Critical + high risk pairs</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Critical — ≤5 Days</div>
           <div className="font-display text-2xl font-bold text-rose-400">{kpis.criticalCount}</div>
           <div className="text-[10px] text-slate-400">Needs action today</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Batches Expiring ≤30d</div>
           <div className="font-display text-2xl font-bold text-amber-300">{kpis.expiringSoon}</div>
           <div className="text-[10px] text-slate-400">Across all facilities</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Wastage Value at Risk</div>
           <div className="font-display text-2xl font-bold text-amber-300">
             {inr(kpis.wastageValue)}
           </div>
           <div className="text-[10px] text-slate-400">Stock that may expire unused</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Transfers Proposed</div>
           <div className="font-display text-2xl font-bold text-cyan-300">
             {kpis.transfersProposed}
           </div>
           <div className="text-[10px] text-slate-400">Awaiting authorised decision</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Orders Recommended</div>
           <div className="font-display text-2xl font-bold text-purple-300">
             {kpis.procurementNeeded}

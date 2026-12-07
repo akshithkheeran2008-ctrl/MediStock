@@ -73,7 +73,7 @@ export default function HowItWorks() {
             className="panel block w-full cursor-pointer space-y-2 p-5 text-left transition hover:border-cyan-400/40"
           >
             <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cyan-400 font-display text-sm font-bold text-[#030712]">
+              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cyan-400 font-display text-sm font-bold text-[#05081a]">
                 {row.n}
               </span>
               <span className="text-base font-bold leading-snug text-white">{row.requirement}</span>

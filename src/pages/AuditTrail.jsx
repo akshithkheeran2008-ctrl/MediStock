@@ -85,7 +85,7 @@ export default function AuditTrail() {
             </button>
             <button
               onClick={() => downloadAuditCsv(auditLogs, addToast)}
-              className="flex cursor-pointer items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 font-sans text-xs font-bold text-black shadow-glow transition hover:bg-cyan-300"
+              className="flex cursor-pointer items-center gap-2 rounded-lg btn-neon px-4 py-2 font-sans text-xs font-bold text-white transition hover:bg-cyan-300"
             >
               <Download className="h-4 w-4" /> Export Audit CSV
             </button>
@@ -117,7 +117,7 @@ export default function AuditTrail() {
       ) : null}
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 font-mono">
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Total Audit Logs</div>
           <div className="font-display text-2xl font-bold text-white">{auditLogs.length}</div>
           <div className="text-[10px] text-slate-400">
@@ -126,17 +126,17 @@ export default function AuditTrail() {
               : 'Chain broken — see Verify Chain'}
           </div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">AI Engine Decisions</div>
           <div className="font-display text-2xl font-bold text-purple-300">{counts.agent}</div>
           <div className="text-[10px] text-slate-400">Predictions, proposals, warnings</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Human Actions</div>
           <div className="font-display text-2xl font-bold text-cyan-300">{counts.human}</div>
           <div className="text-[10px] text-slate-400">Approvals &amp; denials by pharmacists</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">System Events</div>
           <div className="font-display text-2xl font-bold text-emerald-400">{counts.system}</div>
           <div className="text-[10px] text-slate-400">Engine start &amp; data loads</div>
@@ -170,7 +170,7 @@ export default function AuditTrail() {
             onChange={(e) => setSearchTerm(sanitizeInput(e.target.value))}
             placeholder="Search action logs..."
             aria-label="Search action logs"
-            className="w-full rounded-lg border border-cyan-400/15 bg-[#030712] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
+            className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
           />
         </div>
       </div>

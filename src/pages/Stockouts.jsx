@@ -65,22 +65,22 @@ export default function Stockouts() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Critical — ≤5 Days</div>
           <div className="font-display text-2xl font-bold text-rose-400">{counts.CRITICAL}</div>
           <div className="text-[10px] text-slate-400">Act today</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">High — ≤10 Days</div>
           <div className="font-display text-2xl font-bold text-orange-300">{counts.HIGH}</div>
           <div className="text-[10px] text-slate-400">Order or transfer now</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Medium — ≤20 Days</div>
           <div className="font-display text-2xl font-bold text-amber-300">{counts.MEDIUM}</div>
           <div className="text-[10px] text-slate-400">Plan replenishment</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Low — &gt;20 Days</div>
           <div className="font-display text-2xl font-bold text-emerald-400">{counts.LOW}</div>
           <div className="text-[10px] text-slate-400">Comfortable cover</div>
@@ -114,7 +114,7 @@ export default function Stockouts() {
             onChange={(e) => setSearchTerm(sanitizeInput(e.target.value))}
             placeholder="Search medicine or facility..."
             aria-label="Search stockout predictions"
-            className="w-full rounded-lg border border-cyan-400/15 bg-[#030712] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
+            className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
           />
         </div>
       </div>

@@ -37,22 +37,22 @@ export default function Expiry() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Batches Expiring ≤7 Days</div>
           <div className="font-display text-2xl font-bold text-rose-400">{stats.d7}</div>
           <div className="text-[10px] text-slate-400">Act this week</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Batches Expiring ≤14 Days</div>
           <div className="font-display text-2xl font-bold text-orange-300">{stats.d14}</div>
           <div className="text-[10px] text-slate-400">Within two weeks</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Batches Expiring ≤30 Days</div>
           <div className="font-display text-2xl font-bold text-amber-300">{stats.d30}</div>
           <div className="text-[10px] text-slate-400">Full watch window</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Total Wastage Value</div>
           <div className="font-display text-2xl font-bold text-amber-300">{inr(stats.wastage)}</div>
           <div className="text-[10px] text-slate-400">Stock projected to expire unused</div>

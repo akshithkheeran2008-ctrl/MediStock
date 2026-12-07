@@ -73,22 +73,22 @@ export default function Redistribution() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Proposals Awaiting Decision</div>
           <div className="font-display text-2xl font-bold text-amber-300">{stats.pending}</div>
           <div className="text-[10px] text-slate-400">Pending approval</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Units Awaiting Transfer</div>
           <div className="font-display text-2xl font-bold text-cyan-300">{stats.unitsPending}</div>
           <div className="text-[10px] text-slate-400">Across pending proposals</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Transfers Approved</div>
           <div className="font-display text-2xl font-bold text-emerald-400">{stats.approved}</div>
           <div className="text-[10px] text-slate-400">Authorised and logged</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Transfers Denied</div>
           <div className="font-display text-2xl font-bold text-rose-400">{stats.denied}</div>
           <div className="text-[10px] text-slate-400">Blocked and logged</div>

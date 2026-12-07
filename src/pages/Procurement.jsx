@@ -33,24 +33,24 @@ export default function Procurement() {
       />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Orders Recommended</div>
           <div className="font-display text-2xl font-bold text-cyan-300">{stats.count}</div>
           <div className="text-[10px] text-slate-400">Medicine × facility pairs</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Total Units to Order</div>
           <div className="font-display text-2xl font-bold text-white">{stats.totalUnits}</div>
           <div className="text-[10px] text-slate-400">Across all recommendations</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Total Estimated Cost</div>
           <div className="font-display text-2xl font-bold text-purple-300">
             {inr(stats.totalCost)}
           </div>
           <div className="text-[10px] text-slate-400">At current unit costs</div>
         </div>
-        <div className="panel panel-corners p-4 space-y-1">
+        <div className="panel panel-corners card-hover p-4 space-y-1">
           <div className="label">Orders Arriving Late</div>
           <div className="font-display text-2xl font-bold text-rose-400">{stats.late}</div>
           <div className="text-[10px] text-slate-400">Arrival after stockout date</div>
