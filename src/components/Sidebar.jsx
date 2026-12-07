@@ -5,6 +5,7 @@ import {
   TrendingDown,
   Hourglass,
   ArrowLeftRight,
+  GitCompareArrows,
   ShoppingCart,
   BrainCircuit,
   ShieldCheck,
@@ -23,6 +24,7 @@ const ICON_MAP = {
   TrendingDown: TrendingDown,
   Hourglass: Hourglass,
   ArrowLeftRight: ArrowLeftRight,
+  GitCompareArrows: GitCompareArrows,
   ShoppingCart: ShoppingCart,
   BrainCircuit: BrainCircuit,
   ShieldCheck: ShieldCheck

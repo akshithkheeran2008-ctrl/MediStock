@@ -75,7 +75,7 @@ export default function BottomTabBar() {
             onClick={() => setMoreOpen(true)}
             aria-label="More options"
             className={`relative flex min-h-[60px] cursor-pointer flex-col items-center justify-center gap-1 px-1 py-2 ${
-              page === 'decisions' || page === 'audit' || page === 'how'
+              page === 'decisions' || page === 'audit' || page === 'how' || page === 'compare'
                 ? 'text-cyan-300'
                 : 'text-slate-400'
             }`}

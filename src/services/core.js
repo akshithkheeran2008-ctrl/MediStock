@@ -75,6 +75,19 @@ export function inr(n) {
   }).format(n);
 }
 
+/**
+ * Display-only travel estimate for a rural road trip (40 km/h average).
+ * The engine's matching logic is untouched — this only surfaces the
+ * transport constraint a proposal already carries (distanceKm).
+ */
+export function travelTimeLabel(distanceKm) {
+  const mins = Math.round((distanceKm / 40) * 60);
+  if (mins < 60) return `≈ ${mins} min by road`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m === 0 ? `≈ ${h} h by road` : `≈ ${h} h ${m} min by road`;
+}
+
 // Deterministic PRNG (mulberry32) — simulated data must be identical on every load.
 export function mulberry32(seed) {
   let a = seed >>> 0;

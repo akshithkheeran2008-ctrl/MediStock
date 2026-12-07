@@ -3,7 +3,7 @@ import { ArrowRight, Check, X, MapPin, Share2 } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { haversineKm } from '../services/core.js';
-import { addDays, formatDate, SIM_DATE } from '../services';
+import { addDays, formatDate, SIM_DATE, travelTimeLabel } from '../services';
 import { shareText, proposalShareText } from '../utils/share.js';
 
 const RISK_STYLES = {
@@ -18,19 +18,6 @@ const STATUS_STYLES = {
   APPROVED: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30',
   DENIED: 'bg-rose-500/20 text-rose-300 ring-rose-400/40'
 };
-
-/**
- * Display-only travel estimate for a rural road trip (40 km/h average).
- * The engine's matching logic is untouched — this only surfaces the
- * transport constraint the proposal already carries (distanceKm).
- */
-export function travelTimeLabel(distanceKm) {
-  const mins = Math.round((distanceKm / 40) * 60);
-  if (mins < 60) return `≈ ${mins} min by road`;
-  const h = Math.floor(mins / 60);
-  const m = mins % 60;
-  return m === 0 ? `≈ ${h} h by road` : `≈ ${h} h ${m} min by road`;
-}
 
 export default function Redistribution() {
   const { proposals, decideProposal, facilities, stockouts } = useSupply();

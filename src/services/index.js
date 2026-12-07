@@ -51,4 +51,13 @@ export function analyseAll(stock = STOCK) {
 export { STOCK } from '../data/index.js';
 export { sha256 } from '../utils/crypto.js';
 export { verifyChain, appendEntry } from './audit.js';
-export { SIM_DATE, SIM_DATE_LABEL, riskBand, formatDate, addDays, inr } from './core.js';
+export {
+  SIM_DATE,
+  SIM_DATE_LABEL,
+  riskBand,
+  formatDate,
+  addDays,
+  inr,
+  travelTimeLabel
+} from './core.js';
+export { compareFacilities, compareMedicine, transferImpact } from './compare.js';

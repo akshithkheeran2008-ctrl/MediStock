@@ -3,6 +3,7 @@ import PropTypes from 'prop-types';
 import {
   BrainCircuit,
   ShieldCheck,
+  GitCompareArrows,
   Lightbulb,
   Download,
   Share,
@@ -96,6 +97,12 @@ export default function MoreSheet({ open, onClose }) {
             label="AI Decision Intelligence"
             sub="Why each risk exists and what fixes it"
             onClick={() => go('decisions')}
+          />
+          <SheetRow
+            icon={GitCompareArrows}
+            label="Compare"
+            sub="Facilities, medicines and transfers side by side"
+            onClick={() => go('compare')}
           />
           <SheetRow
             icon={ShieldCheck}

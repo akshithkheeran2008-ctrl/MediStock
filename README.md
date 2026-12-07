@@ -28,6 +28,7 @@ may expire before being consumed. A transfer proposal is generated automatically
 | `/stockouts`      | Predictive Stockout Intelligence — every medicine × facility pair with days-to-stockout, trend and risk band |
 | `/expiry`         | Expiry Intelligence — batches expiring in 7/14/30 days, wastage value, recommended action                    |
 | `/redistribution` | Smart Redistribution — transfer proposals with Approve/Deny (writes to the audit trail)                      |
+| `/compare`        | Compare — two facilities side by side, one medicine across all facilities, and before/after transfer impact  |
 | `/procurement`    | Procurement Planning — reorder quantities, costs, stockout date vs arrival date                              |
 | `/decisions`      | AI Decision Intelligence — explainable cards: why, affected facilities, recommended action                   |
 | `/audit`          | Audit Trail — hash-chained decision log with Verify Chain and CSV export                                     |

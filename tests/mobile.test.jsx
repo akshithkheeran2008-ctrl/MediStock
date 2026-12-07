@@ -11,7 +11,7 @@ import { sortFacilitiesByDistance } from '../src/hooks/useNearestFacilities.js';
 import { shareText } from '../src/utils/share.js';
 import { FACILITIES } from '../src/data/index.js';
 import { analyseAll } from '../src/services/index.js';
-import { travelTimeLabel } from '../src/pages/Redistribution.jsx';
+import { travelTimeLabel } from '../src/services';
 import Redistribution from '../src/pages/Redistribution.jsx';
 import Stockouts from '../src/pages/Stockouts.jsx';
 

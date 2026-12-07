@@ -7,6 +7,7 @@ export const NAV_ITEMS = [
   { id: 'stockouts', label: 'Stockout Intelligence', icon: 'TrendingDown', badge: null },
   { id: 'expiry', label: 'Expiry Intelligence', icon: 'Hourglass', badge: null },
   { id: 'redistribution', label: 'Redistribution', icon: 'ArrowLeftRight', badge: null },
+  { id: 'compare', label: 'Compare', icon: 'GitCompareArrows', badge: null },
   { id: 'procurement', label: 'Procurement Planning', icon: 'ShoppingCart', badge: null },
   { id: 'decisions', label: 'AI Decision Intelligence', icon: 'BrainCircuit', badge: null },
   { id: 'audit', label: 'Audit Trail', icon: 'ShieldCheck', badge: null },

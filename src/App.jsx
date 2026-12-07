@@ -13,6 +13,7 @@ const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Stockouts = lazy(() => import('./pages/Stockouts.jsx'));
 const Expiry = lazy(() => import('./pages/Expiry.jsx'));
 const Redistribution = lazy(() => import('./pages/Redistribution.jsx'));
+const Compare = lazy(() => import('./pages/Compare.jsx'));
 const Procurement = lazy(() => import('./pages/Procurement.jsx'));
 const Decisions = lazy(() => import('./pages/Decisions.jsx'));
 const AuditTrail = lazy(() => import('./pages/AuditTrail.jsx'));
@@ -23,6 +24,7 @@ const PAGES = {
   stockouts: Stockouts,
   expiry: Expiry,
   redistribution: Redistribution,
+  compare: Compare,
   procurement: Procurement,
   decisions: Decisions,
   audit: AuditTrail,
