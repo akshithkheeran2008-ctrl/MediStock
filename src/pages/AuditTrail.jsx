@@ -12,8 +12,11 @@ import {
 } from 'lucide-react';
 import { useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
+import Pagination from '../components/Pagination.jsx';
 import { verifyChain } from '../services/audit.js';
 import { sanitizeInput } from '../utils/sanitize.js';
+
+const PAGE_SIZE = 10;
 
 function downloadAuditCsv(auditLogs, addToast) {
   const headers = 'id,timestamp,actor,action,target,type,hash\n';
@@ -37,6 +40,7 @@ export default function AuditTrail() {
   const { auditLogs, addToast } = useUi();
   const [filterType, setFilterType] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [page, setPage] = useState(1);
   const [chainResult, setChainResult] = useState(
     /** @type {{ intact: boolean, brokenIndex: number, reason: string | null } | null} */ (null)
   );
@@ -68,6 +72,11 @@ export default function AuditTrail() {
       );
     });
   }, [auditLogs, filterType, searchTerm]);
+
+  // Pagination — 10 entries per page; filtering or searching restarts at 1.
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / PAGE_SIZE));
+  const safePage = Math.min(page, totalPages);
+  const paginatedLogs = filteredLogs.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -151,7 +160,10 @@ export default function AuditTrail() {
           {['all', 'human', 'agent', 'system'].map((type) => (
             <button
               key={type}
-              onClick={() => setFilterType(type)}
+              onClick={() => {
+                setFilterType(type);
+                setPage(1);
+              }}
               className={`cursor-pointer rounded-lg border px-3 py-1.5 uppercase transition ${
                 filterType === type
                   ? 'border-cyan-400 bg-cyan-400/15 text-cyan-200'
@@ -167,10 +179,13 @@ export default function AuditTrail() {
           <input
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(sanitizeInput(e.target.value))}
+            onChange={(e) => {
+              setSearchTerm(sanitizeInput(e.target.value));
+              setPage(1);
+            }}
             placeholder="Search action logs..."
             aria-label="Search action logs"
-            className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
+            className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400/50 focus:outline-none"
           />
         </div>
       </div>
@@ -182,24 +197,25 @@ export default function AuditTrail() {
             <h2 className="text-lg font-bold text-white">Cryptographic Action History</h2>
           </div>
           <span className="font-mono text-xs text-slate-400">
-            Showing {filteredLogs.length} {chain.intact ? 'verified' : 'unverified'} records
+            Showing {paginatedLogs.length} of {filteredLogs.length}{' '}
+            {chain.intact ? 'verified' : 'unverified'} records · Page {safePage} of {totalPages}
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left font-mono text-xs">
+          <table className="w-full text-left font-mono text-xs" aria-label="Cryptographic action history">
             <thead>
               <tr className="border-b border-cyan-400/10 text-slate-400">
-                <th className="pb-2 font-normal">Timestamp</th>
-                <th className="pb-2 font-normal">Log ID</th>
-                <th className="pb-2 font-normal">Actor</th>
-                <th className="pb-2 font-normal">Action Performed</th>
-                <th className="pb-2 font-normal">Target Entity</th>
-                <th className="pb-2 font-normal">SHA-256 Hash</th>
-                <th className="pb-2 font-normal">Attested</th>
+                <th scope="col" className="pb-2 font-normal">Timestamp</th>
+                <th scope="col" className="pb-2 font-normal">Log ID</th>
+                <th scope="col" className="pb-2 font-normal">Actor</th>
+                <th scope="col" className="pb-2 font-normal">Action Performed</th>
+                <th scope="col" className="pb-2 font-normal">Target Entity</th>
+                <th scope="col" className="pb-2 font-normal">SHA-256 Hash</th>
+                <th scope="col" className="pb-2 font-normal">Attested</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-cyan-400/5">
-              {filteredLogs.map((log) => {
+              {paginatedLogs.map((log) => {
                 const actorColor =
                   log.type === 'human'
                     ? 'text-cyan-300'
@@ -245,6 +261,7 @@ export default function AuditTrail() {
             </tbody>
           </table>
         </div>
+        <Pagination page={safePage} totalPages={totalPages} onPage={setPage} />
       </div>
     </div>
   );

@@ -13,13 +13,7 @@ import {
   SIM_DATE,
   inr
 } from '../services';
-
-const RISK_STYLES = {
-  CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
-  HIGH: 'bg-orange-500/20 text-orange-300 ring-orange-400/40',
-  MEDIUM: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  LOW: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
-};
+import { RISK_STYLES } from '../constants/risk.js';
 
 const MODES = [
   { id: 'facilities', label: 'Facilities' },
@@ -144,13 +138,13 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
             />
           </div>
           <div className="panel panel-corners overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm" aria-label="Facility comparison by medicine">
               <thead>
                 <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                  <th className="px-4 py-3">Medicine</th>
-                  <th className="px-4 py-3">{facilityName(facilityA)} — stock / days</th>
-                  <th className="px-4 py-3">{facilityName(facilityB)} — stock / days</th>
-                  <th className="px-4 py-3">Worse off</th>
+                  <th scope="col" className="px-4 py-3">Medicine</th>
+                  <th scope="col" className="px-4 py-3">{facilityName(facilityA)} — stock / days</th>
+                  <th scope="col" className="px-4 py-3">{facilityName(facilityB)} — stock / days</th>
+                  <th scope="col" className="px-4 py-3">Worse off</th>
                 </tr>
               </thead>
               <tbody>
@@ -169,7 +163,7 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
                           <BandBadge band={r.a.band} />
                         </span>
                       ) : (
-                        <span className="text-slate-500">Not stocked</span>
+                        <span className="text-slate-400">Not stocked</span>
                       )}
                     </td>
                     <td className="px-4 py-3">
@@ -181,7 +175,7 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
                           <BandBadge band={r.b.band} />
                         </span>
                       ) : (
-                        <span className="text-slate-500">Not stocked</span>
+                        <span className="text-slate-400">Not stocked</span>
                       )}
                     </td>
                     <td className="px-4 py-3 font-bold text-white">
@@ -223,15 +217,15 @@ function MedicineMode({ data, medicines, medicineId, onMedicine }) {
         />
       </div>
       <div className="panel panel-corners overflow-x-auto">
-        <table className="w-full min-w-[680px] text-left text-sm">
+        <table className="w-full min-w-[680px] text-left text-sm" aria-label="Medicine stock across facilities">
           <thead>
             <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              <th className="px-4 py-3">Facility</th>
-              <th className="px-4 py-3">Stock</th>
-              <th className="px-4 py-3">Daily use</th>
-              <th className="px-4 py-3">Days left</th>
-              <th className="px-4 py-3">Risk</th>
-              <th className="px-4 py-3">Expiry risk</th>
+              <th scope="col" className="px-4 py-3">Facility</th>
+              <th scope="col" className="px-4 py-3">Stock</th>
+              <th scope="col" className="px-4 py-3">Daily use</th>
+              <th scope="col" className="px-4 py-3">Days left</th>
+              <th scope="col" className="px-4 py-3">Risk</th>
+              <th scope="col" className="px-4 py-3">Expiry risk</th>
             </tr>
           </thead>
           <tbody>
@@ -258,7 +252,7 @@ function MedicineMode({ data, medicines, medicineId, onMedicine }) {
                     </td>
                   </>
                 ) : (
-                  <td colSpan={5} className="px-4 py-3 text-slate-500">
+                  <td colSpan={5} className="px-4 py-3 text-slate-400">
                     Not stocked at this facility
                   </td>
                 )}

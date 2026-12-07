@@ -3,13 +3,7 @@ import { AlertTriangle } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { inr, formatDate } from '../services';
-
-const RISK_STYLES = {
-  CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
-  HIGH: 'bg-orange-500/20 text-orange-300 ring-orange-400/40',
-  MEDIUM: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  LOW: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
-};
+import { RISK_STYLES } from '../constants/risk.js';
 
 export default function Procurement() {
   const { procurement } = useSupply();
@@ -68,18 +62,18 @@ export default function Procurement() {
           </div>
         ) : (
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-left font-mono text-xs">
+            <table className="w-full text-left font-mono text-xs" aria-label="Procurement recommendations">
               <thead>
                 <tr className="border-b border-cyan-400/10 text-slate-400">
-                  <th className="pb-2 font-normal">Medicine</th>
-                  <th className="pb-2 font-normal">Facility</th>
-                  <th className="pb-2 text-right font-normal">Order Qty</th>
-                  <th className="pb-2 text-right font-normal">Unit Cost</th>
-                  <th className="pb-2 text-right font-normal">Total Cost</th>
-                  <th className="pb-2 text-right font-normal">Lead Time</th>
-                  <th className="pb-2 font-normal">Stockout Date</th>
-                  <th className="pb-2 font-normal">Arrival Date</th>
-                  <th className="pb-2 font-normal">Timing</th>
+                  <th scope="col" className="pb-2 font-normal">Medicine</th>
+                  <th scope="col" className="pb-2 font-normal">Facility</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Order Qty</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Unit Cost</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Total Cost</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Lead Time</th>
+                  <th scope="col" className="pb-2 font-normal">Stockout Date</th>
+                  <th scope="col" className="pb-2 font-normal">Arrival Date</th>
+                  <th scope="col" className="pb-2 font-normal">Timing</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-cyan-400/5">

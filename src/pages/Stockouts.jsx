@@ -2,23 +2,20 @@ import React, { useMemo, useState } from 'react';
 import { Search, Filter, TrendingDown, TrendingUp, Minus, ArrowRight } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
+import Pagination from '../components/Pagination.jsx';
 import { formatDate } from '../services';
+import { RISK_STYLES } from '../constants/risk.js';
 import { sanitizeInput } from '../utils/sanitize.js';
 
 const BANDS = ['all', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
-
-const RISK_STYLES = {
-  CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
-  HIGH: 'bg-orange-500/20 text-orange-300 ring-orange-400/40',
-  MEDIUM: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  LOW: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
-};
+const PAGE_SIZE = 10;
 
 export default function Stockouts() {
   const { stockouts, decisions } = useSupply();
   const { setPage } = useUi();
   const [filterBand, setFilterBand] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [listPage, setListPage] = useState(1);
   const [selected, setSelected] = useState(/** @type {string | null} */ (null));
 
   // Decision cards keyed by pair — the same why/action the Decisions page
@@ -55,6 +52,12 @@ export default function Stockouts() {
     ? stockouts.find((r) => `${r.facilityId}-${r.medicineId}` === selected)
     : null;
   const maxHistory = sel ? Math.max(...sel.history, 1) : 1;
+
+  // Pagination — 10 rows per page for the desktop table and the mobile
+  // cards alike. Filtering or searching restarts at page 1.
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PAGE_SIZE));
+  const safePage = Math.min(listPage, totalPages);
+  const paginated = filtered.slice((safePage - 1) * PAGE_SIZE, safePage * PAGE_SIZE);
 
   return (
     <div className="space-y-6">
@@ -95,7 +98,10 @@ export default function Stockouts() {
           {BANDS.map((b) => (
             <button
               key={b}
-              onClick={() => setFilterBand(b)}
+              onClick={() => {
+                setFilterBand(b);
+                setListPage(1);
+              }}
               className={`cursor-pointer rounded-lg border px-3 py-1.5 uppercase transition ${
                 filterBand === b
                   ? 'border-cyan-400 bg-cyan-400/15 text-cyan-200'
@@ -111,10 +117,13 @@ export default function Stockouts() {
           <input
             type="text"
             value={searchTerm}
-            onChange={(e) => setSearchTerm(sanitizeInput(e.target.value))}
+            onChange={(e) => {
+              setSearchTerm(sanitizeInput(e.target.value));
+              setListPage(1);
+            }}
             placeholder="Search medicine or facility..."
             aria-label="Search stockout predictions"
-            className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
+            className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400/50 focus:outline-none"
           />
         </div>
       </div>
@@ -123,7 +132,8 @@ export default function Stockouts() {
         <div className="mb-3 flex items-center justify-between border-b border-cyan-400/10 pb-3">
           <h2 className="text-lg font-bold text-white">All Medicine × Facility Pairs</h2>
           <span className="font-mono text-xs text-slate-400">
-            Showing {filtered.length} of {stockouts.length}
+            Showing {paginated.length} of {filtered.length} pairs · Page {safePage} of{' '}
+            {totalPages}
           </span>
         </div>
         {filtered.length === 0 ? (
@@ -132,21 +142,21 @@ export default function Stockouts() {
           </div>
         ) : (
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-left font-mono text-xs">
+            <table className="w-full text-left font-mono text-xs" aria-label="All medicine by facility pairs">
               <thead>
                 <tr className="border-b border-cyan-400/10 text-slate-400">
-                  <th className="pb-2 font-normal">Medicine</th>
-                  <th className="pb-2 font-normal">Facility</th>
-                  <th className="pb-2 text-right font-normal">Stock</th>
-                  <th className="pb-2 text-right font-normal">Use / Day</th>
-                  <th className="pb-2 text-right font-normal">Days Left</th>
-                  <th className="pb-2 text-right font-normal">Trend</th>
-                  <th className="pb-2 font-normal">Stockout Date</th>
-                  <th className="pb-2 text-right font-normal">Risk</th>
+                  <th scope="col" className="pb-2 font-normal">Medicine</th>
+                  <th scope="col" className="pb-2 font-normal">Facility</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Stock</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Use / Day</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Days Left</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Trend</th>
+                  <th scope="col" className="pb-2 font-normal">Stockout Date</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Risk</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-cyan-400/5">
-                {filtered.map((r) => (
+                {paginated.map((r) => (
                   <tr
                     key={`${r.facilityId}-${r.medicineId}`}
                     onClick={() => setSelected(`${r.facilityId}-${r.medicineId}`)}
@@ -193,7 +203,7 @@ export default function Stockouts() {
           the full explanation + history panel below. */}
       {filtered.length > 0 && (
         <div className="space-y-3 md:hidden">
-          {filtered.map((r) => {
+          {paginated.map((r) => {
             const decision = decisionByPair.get(`${r.facilityId}-${r.medicineId}`);
             return (
               <article
@@ -249,6 +259,10 @@ export default function Stockouts() {
         </div>
       )}
 
+      {filtered.length > 0 && (
+        <Pagination page={safePage} totalPages={totalPages} onPage={setListPage} />
+      )}
+
       {sel ? (
         <div className="panel panel-corners space-y-4 p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/10 pb-3">
@@ -274,7 +288,7 @@ export default function Stockouts() {
                 />
               ))}
             </div>
-            <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
+            <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-400">
               <span>30 days ago</span>
               <span>Average {sel.avgDaily.toFixed(2)}/day</span>
               <span>Today</span>

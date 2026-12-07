@@ -5,21 +5,16 @@ import SectionHeader from '../components/SectionHeader.jsx';
 import TodaysActions from '../components/TodaysActions.jsx';
 import InstallCard from '../components/InstallCard.jsx';
 import NearestFacilities from '../components/NearestFacilities.jsx';
-import { inr, formatDate } from '../services';
-
-const RISK_STYLES = {
-  CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
-  HIGH: 'bg-orange-500/20 text-orange-300 ring-orange-400/40',
-  MEDIUM: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  LOW: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
-};
+import { inr, formatDate, projectedImpact } from '../services';
+import { RISK_STYLES } from '../constants/risk.js';
 
 export default function Dashboard() {
-  const { kpis, stockouts, expiry } = useSupply();
+  const { kpis, stockouts, expiry, proposals } = useSupply();
   const { auditLogs, setPage } = useUi();
   const topRisk = stockouts.slice(0, 8);
   const recentEvents = [...auditLogs].slice(-6).reverse();
   const exampleX = stockouts.find((r) => r.facilityId === 'FAC-A' && r.medicineId === 'MED-X');
+  const impact = projectedImpact({ stockouts, expiry, proposals });
 
   return (
     <div className="space-y-6">
@@ -84,6 +79,62 @@ export default function Dashboard() {
         </div>
       </div>
 
+      {/* Projected impact — what approving every pending transfer would do.
+          Computed from the engine's own rows, labelled projected: these are
+          forecasts from simulated data, not measured real-world outcomes. */}
+      <div className="panel panel-corners p-5">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/10 pb-3">
+          <div>
+            <span className="label text-cyan-300">Projected Impact · Simulated Data</span>
+            <h2 className="text-lg font-bold text-white">
+              If every pending transfer is approved
+            </h2>
+          </div>
+          <button
+            onClick={() => setPage('redistribution')}
+            className="cursor-pointer font-mono text-xs text-cyan-300 hover:underline"
+          >
+            Review {impact.transfers} proposals →
+          </button>
+        </div>
+        <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div>
+            <div className="label">Critical stockouts resolved</div>
+            <div className="font-display text-2xl font-bold text-emerald-300">
+              {impact.criticalResolved}
+            </div>
+            <div className="text-[10px] text-slate-400">Critical → safe after transfer</div>
+          </div>
+          <div>
+            <div className="label">Days of cover gained</div>
+            <div className="font-display text-2xl font-bold text-cyan-300">
+              {impact.daysCoverGained.toFixed(1)}
+            </div>
+            <div className="text-[10px] text-slate-400">Across all receiving facilities</div>
+          </div>
+          <div>
+            <div className="label">Wastage avoided</div>
+            <div className="font-display text-2xl font-bold text-amber-300">
+              {inr(impact.wastageAvoidedValue)}
+            </div>
+            <div className="text-[10px] text-slate-400">
+              {impact.wastageAvoidedUnits} units that would have expired
+            </div>
+          </div>
+          <div>
+            <div className="label">Transfers pending</div>
+            <div className="font-display text-2xl font-bold text-purple-300">
+              {impact.transfers}
+            </div>
+            <div className="text-[10px] text-slate-400">Awaiting authorised decision</div>
+          </div>
+        </div>
+        <p className="mt-3 font-mono text-[10px] text-slate-400">
+          Projected from simulated inventory, consumption and expiry records. No real patients,
+          stock or money are involved, and no savings are guaranteed.
+        </p>
+      </div>
+
       {exampleX ? (
         <div className="panel panel-corners flex flex-wrap items-center justify-between gap-4 p-5">
           <div className="flex items-start gap-3">
@@ -128,14 +179,14 @@ export default function Dashboard() {
             </button>
           </div>
           <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
+            <table className="w-full text-left font-mono text-xs" aria-label="Medicines closest to stockout">
               <thead>
                 <tr className="border-b border-cyan-400/10 text-slate-400">
-                  <th className="pb-2 font-normal">Medicine</th>
-                  <th className="pb-2 font-normal">Facility</th>
-                  <th className="pb-2 text-right font-normal">Stock</th>
-                  <th className="pb-2 text-right font-normal">Days Left</th>
-                  <th className="pb-2 text-right font-normal">Risk</th>
+                  <th scope="col" className="pb-2 font-normal">Medicine</th>
+                  <th scope="col" className="pb-2 font-normal">Facility</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Stock</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Days Left</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Risk</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-cyan-400/5">
@@ -177,7 +228,7 @@ export default function Dashboard() {
                     <span className="block truncate text-xs font-semibold text-slate-200">
                       {e.action}
                     </span>
-                    <span className="block font-mono text-[10px] text-slate-500">
+                    <span className="block font-mono text-[10px] text-slate-400">
                       {e.id} · {new Date(e.ts).toLocaleTimeString('en-GB')} · {e.actor}
                     </span>
                   </span>
@@ -237,7 +288,7 @@ export default function Dashboard() {
         </div>
       </div>
 
-      <p className="text-center font-mono text-[10px] text-slate-500">
+      <p className="text-center font-mono text-[10px] text-slate-400">
         Earliest predicted stockout in the network: {stockouts[0].medicineName} at{' '}
         {stockouts[0].facilityName} on {formatDate(stockouts[0].stockoutDate)} (
         {stockouts[0].days.toFixed(1)} days of cover left).
