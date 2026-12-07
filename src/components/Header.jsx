@@ -93,8 +93,8 @@ function HeaderTitle() {
 }
 
 export default function Header() {
-  const { setPage, setCommandPaletteOpen } = useUi();
-  const { stockouts, auditLogs } = useSupply();
+  const { setPage, setCommandPaletteOpen, auditLogs } = useUi();
+  const { stockouts } = useSupply();
   const criticalCount = stockouts.filter((r) => r.band === 'CRITICAL').length;
 
   return (
