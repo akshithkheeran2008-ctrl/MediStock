@@ -8,6 +8,11 @@ simulated inventory records, consumption history, expiry data and supply-chain d
 > Demo — simulated data only. No real patients, stock, or orders. Every number
 > is computed by a deterministic rules engine from simulated records.
 
+## Try it live
+
+- **Live demo:** https://medistock-akshith.vercel.app/
+- **Stockout Intelligence:** https://medistock-akshith.vercel.app/#/stockouts
+
 ## The brief's worked example — live in the app
 
 | Medicine   | Facility A | Facility B | Facility C |
@@ -24,7 +29,7 @@ may expire before being consumed. A transfer proposal is generated automatically
 
 | Route             | Page                                                                                                         |
 | ----------------- | ------------------------------------------------------------------------------------------------------------ |
-| `/`               | Command Center — KPIs, top at-risk medicines, recent audit events                                            |
+| `/`               | Command Center — KPIs, projected impact of pending transfers, top at-risk medicines, recent audit events     |
 | `/stockouts`      | Predictive Stockout Intelligence — every medicine × facility pair with days-to-stockout, trend and risk band |
 | `/expiry`         | Expiry Intelligence — batches expiring in 7/14/30 days, wastage value, recommended action                    |
 | `/redistribution` | Smart Redistribution — transfer proposals with Approve/Deny (writes to the audit trail)                      |
