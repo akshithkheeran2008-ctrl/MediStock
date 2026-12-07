@@ -24,29 +24,32 @@ export default function BootScreen({ onDone }) {
   }, [step, isDone]);
 
   return (
-    <div className="grid-bg fixed inset-0 z-[2000] grid place-items-center bg-[#030712] p-6">
+    <div className="app-bg fixed inset-0 z-[2000] grid place-items-center p-6">
       <div className="scanline"></div>
 
       <div className="relative w-full max-w-xl">
         {/* Radar Logo Header */}
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="relative">
-            <div className="absolute inset-0 -m-8 rounded-full border border-cyan-400/20"></div>
+            <div className="absolute inset-0 -m-8 rounded-full border border-violet-400/25"></div>
             <div
               className="absolute inset-0 -m-8 animate-sweep rounded-full"
               style={{
-                background: 'conic-gradient(from 0deg, rgba(34,211,238,.35), transparent 30%)'
+                background:
+                  'conic-gradient(from 0deg, rgba(34,211,238,.4), rgba(139,92,246,.3) 25%, transparent 45%)'
               }}
             ></div>
             <img
               src="./medistock.svg"
               alt="MediStock"
               className="relative h-20 w-20 sm:h-24 sm:w-24"
-              style={{ filter: 'drop-shadow(0 0 25px rgba(34,211,238,.8))' }}
+              style={{
+                filter: 'drop-shadow(0 0 25px rgba(34,211,238,.8)) drop-shadow(0 0 45px rgba(139,92,246,.45))'
+              }}
             />
           </div>
 
-          <h1 className="mt-10 font-display text-4xl font-black tracking-[0.25em] text-white sm:text-5xl sm:tracking-[0.4em]">
+          <h1 className="text-gradient mt-10 font-display text-4xl font-black tracking-[0.25em] sm:text-5xl sm:tracking-[0.4em]">
             MEDISTOCK
           </h1>
           <p className="mt-2 font-mono text-xs uppercase tracking-[0.3em] text-cyan-300/80">
@@ -77,7 +80,7 @@ export default function BootScreen({ onDone }) {
               </span>
               <button
                 onClick={onDone}
-                className="min-h-[44px] cursor-pointer rounded-lg bg-cyan-400 px-4 py-2 font-sans text-sm font-semibold text-[#030712] shadow-glow transition hover:bg-cyan-300 hover:scale-[1.02] active:scale-[0.98]"
+                className="btn-neon min-h-[44px] cursor-pointer rounded-lg px-4 py-2 font-sans text-sm font-semibold text-white transition hover:scale-[1.02] active:scale-[0.98]"
               >
                 Enter Command Center &rarr;
               </button>

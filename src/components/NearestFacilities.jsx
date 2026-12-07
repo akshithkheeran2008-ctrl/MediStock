@@ -32,7 +32,7 @@ export default function NearestFacilities() {
           <button
             onClick={locate}
             disabled={status === 'locating'}
-            className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 font-sans text-xs font-bold text-black shadow-glow transition hover:bg-cyan-300 disabled:opacity-60"
+            className="flex min-h-[44px] cursor-pointer items-center gap-2 rounded-lg btn-neon px-4 py-2 font-sans text-xs font-bold text-white transition hover:bg-cyan-300 disabled:opacity-60"
           >
             {status === 'locating' ? (
               <Loader2 className="h-4 w-4 animate-spin" />

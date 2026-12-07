@@ -39,7 +39,7 @@ export default function BottomTabBar() {
     <>
       <nav
         aria-label="Primary"
-        className="fixed inset-x-0 bottom-0 z-[80] border-t border-cyan-400/10 bg-[#0a0f1e]/95 pb-[env(safe-area-inset-bottom)] backdrop-blur-md md:hidden"
+        className="fixed inset-x-0 bottom-0 z-[80] border-t border-violet-400/15 bg-[#070b20]/90 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl md:hidden"
       >
         <div className="grid grid-cols-6">
           {TABS.map((tab) => {
@@ -57,10 +57,12 @@ export default function BottomTabBar() {
                 }`}
               >
                 {isActive && (
-                  <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-cyan-400 shadow-glow" />
+                  <span className="absolute inset-x-4 top-0 h-0.5 rounded-full bg-gradient-to-r from-blue-500 via-cyan-400 to-violet-500 shadow-glow" />
                 )}
                 <span className="relative">
-                  <Icon className="h-5 w-5" />
+                  <Icon
+                    className={`h-5 w-5 ${isActive ? 'drop-shadow-[0_0_6px_rgba(34,211,238,0.9)]' : ''}`}
+                  />
                   {badgeCount > 0 && (
                     <span className="absolute -right-2.5 -top-1.5 grid h-4 min-w-4 place-items-center rounded-full bg-rose-500 px-1 text-[9px] font-bold text-white">
                       {badgeCount}

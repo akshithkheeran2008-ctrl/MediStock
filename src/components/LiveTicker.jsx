@@ -30,7 +30,7 @@ export default function LiveTicker() {
   }
 
   return (
-    <div className="flex h-9 w-full shrink-0 items-center gap-3 overflow-hidden border-b border-cyan-400/10 bg-[#030712] px-4">
+    <div className="flex h-9 w-full shrink-0 items-center gap-3 overflow-hidden border-b border-cyan-400/10 bg-[#05081a] px-4">
       <span className="flex shrink-0 items-center gap-2 font-mono text-[10px] font-bold tracking-[0.2em] text-cyan-300">
         <span className="h-2 w-2 animate-pulse rounded-full bg-rose-500"></span>
         SIMULATED DATA

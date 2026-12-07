@@ -101,8 +101,8 @@ describe('PWA manifest', () => {
     expect(manifest.name).toBe('MediStock');
     expect(manifest.short_name).toBe('MediStock');
     expect(manifest.display).toBe('standalone');
-    expect(manifest.theme_color).toBe('#030712');
-    expect(manifest.background_color).toBe('#030712');
+    expect(manifest.theme_color).toBe('#05081a');
+    expect(manifest.background_color).toBe('#05081a');
     expect(manifest.start_url).toBe('/');
     const sizes = manifest.icons.map((i) => `${i.sizes}:${i.purpose || 'any'}`);
     expect(sizes).toContain('192x192:any');

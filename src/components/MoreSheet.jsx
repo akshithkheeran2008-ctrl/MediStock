@@ -32,7 +32,7 @@ function SheetRow({ icon: Icon, label, sub, onClick, badge }) {
       onClick={onClick}
       className="flex min-h-[56px] w-full cursor-pointer items-center gap-3 rounded-xl px-3 py-3 text-left transition hover:bg-cyan-400/5"
     >
-      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-400/15 bg-[#030712] text-cyan-300">
+      <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-400/15 bg-[#05081a] text-cyan-300">
         <Icon className="h-5 w-5" />
       </span>
       <span className="min-w-0 flex-1">
@@ -78,7 +78,7 @@ export default function MoreSheet({ open, onClose }) {
         onClick={onClose}
         className="absolute inset-0 cursor-pointer bg-black/60"
       />
-      <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-cyan-400/15 bg-[#0a0f1e] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
+      <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-cyan-400/15 bg-[#070b20] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-600" />
         <div className="mb-2 flex items-center justify-between">
           <span className="label">More</span>
@@ -141,7 +141,7 @@ export default function MoreSheet({ open, onClose }) {
         </div>
 
         {showIosSteps && (showIosInstructions || isIOS) && (
-          <div className="mt-3 rounded-xl border border-cyan-400/15 bg-[#030712] p-4 text-sm leading-relaxed text-slate-300">
+          <div className="mt-3 rounded-xl border border-cyan-400/15 bg-[#05081a] p-4 text-sm leading-relaxed text-slate-300">
             <p className="font-bold text-white">Install on iPhone</p>
             <ol className="mt-2 list-decimal space-y-1 pl-5">
               <li>

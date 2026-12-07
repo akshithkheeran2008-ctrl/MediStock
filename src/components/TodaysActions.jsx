@@ -111,7 +111,7 @@ export default function TodaysActions() {
                   onClick={() => setPage(item.page)}
                   className="flex min-h-[64px] w-full cursor-pointer items-start gap-3 rounded-xl border border-white/[0.07] bg-white/[0.02] p-3 text-left transition hover:bg-cyan-400/5"
                 >
-                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-400/15 bg-[#030712]">
+                  <span className="grid h-10 w-10 shrink-0 place-items-center rounded-lg border border-cyan-400/15 bg-[#05081a]">
                     <Icon className="h-5 w-5 text-cyan-300" />
                   </span>
                   <span className="min-w-0 flex-1">

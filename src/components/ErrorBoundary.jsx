@@ -50,7 +50,7 @@ export default class ErrorBoundary extends React.Component {
 
             <button
               onClick={this.handleReset}
-              className="inline-flex items-center gap-2 rounded-lg bg-cyan-400 px-4 py-2 font-sans text-xs font-bold text-black shadow-glow hover:bg-cyan-300 transition cursor-pointer"
+              className="inline-flex items-center gap-2 rounded-lg btn-neon px-4 py-2 font-sans text-xs font-bold text-white hover:bg-cyan-300 transition cursor-pointer"
             >
               <RotateCcw className="h-4 w-4" />
               Re-initialize Command Module

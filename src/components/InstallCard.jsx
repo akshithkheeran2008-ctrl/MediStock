@@ -17,7 +17,7 @@ export default function InstallCard() {
   return (
     <section aria-label="Install MediStock app" className="panel panel-corners p-4 md:hidden">
       <div className="flex items-start gap-3">
-        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-cyan-400 text-[#030712] shadow-glow">
+        <span className="grid h-11 w-11 shrink-0 place-items-center rounded-lg bg-gradient-to-br from-blue-500 via-cyan-400 to-violet-500 text-white shadow-glow">
           {showIosInstructions ? <Share className="h-5 w-5" /> : <Download className="h-5 w-5" />}
         </span>
         <div className="min-w-0 flex-1">
@@ -44,7 +44,7 @@ export default function InstallCard() {
             {showInstallCard && canInstall && (
               <button
                 onClick={promptInstall}
-                className="flex min-h-[44px] cursor-pointer items-center rounded-lg bg-cyan-400 px-4 py-2 font-sans text-xs font-bold text-black shadow-glow transition hover:bg-cyan-300"
+                className="flex min-h-[44px] cursor-pointer items-center rounded-lg btn-neon px-4 py-2 font-sans text-xs font-bold text-white transition hover:bg-cyan-300"
               >
                 Install App
               </button>

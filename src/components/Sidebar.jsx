@@ -43,10 +43,11 @@ function SidebarBrand({ isCollapsed }) {
         src="./medistock.svg"
         alt="MediStock"
         className={`h-8 w-8 shrink-0 ${isCollapsed ? 'mx-auto' : ''}`}
+        style={{ filter: 'drop-shadow(0 0 10px rgba(34,211,238,.55))' }}
       />
       {!isCollapsed && (
         <div className="flex flex-col items-start leading-none gap-1">
-          <span className="font-display text-lg font-bold tracking-[0.2em] text-white">
+          <span className="text-gradient font-display text-lg font-bold tracking-[0.2em]">
             MEDISTOCK
           </span>
           <span className="text-[10px] text-cyan-300/70 font-mono">
@@ -68,27 +69,24 @@ function SidebarNavItem({ item, isCollapsed, isActive, badgeCount }) {
   return (
     <button
       onClick={() => setPage(item.id)}
-      className={`group relative flex items-center gap-3 w-full cursor-pointer rounded-lg px-3 py-2.5 font-display font-bold text-sm transition-all hover:bg-cyan-400/5 ${
-        isActive ? 'bg-cyan-400/10 text-white' : 'text-slate-300'
+      className={`group relative flex items-center gap-3 w-full cursor-pointer rounded-lg px-3 py-2.5 font-display font-bold text-sm transition-all hover:bg-cyan-400/5 hover:text-white ${
+        isActive ? 'nav-active' : 'text-slate-300'
       }`}
     >
       <Icon
         className={`h-4 w-4 shrink-0 transition group-hover:text-cyan-300 ${
-          isActive ? 'text-cyan-300' : 'text-slate-500'
+          isActive ? 'text-cyan-300 drop-shadow-[0_0_6px_rgba(34,211,238,0.9)]' : 'text-slate-500'
         }`}
       />
       {!isCollapsed && (
         <>
           <span className="flex-1 text-left">{item.label}</span>
           {badgeCount > 0 && (
-            <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white">
+            <span className="rounded-full bg-rose-500 px-2 py-0.5 text-[10px] font-bold text-white shadow-glow-red">
               {badgeCount}
             </span>
           )}
         </>
-      )}
-      {isActive && (
-        <span className="absolute inset-y-1 right-0 w-1 rounded-full bg-cyan-400 shadow-glow" />
       )}
     </button>
   );
@@ -125,7 +123,7 @@ export default function Sidebar() {
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-[80] hidden shrink-0 flex-col border-r border-cyan-400/10 bg-[#0a0f1e]/95 backdrop-blur-md transition-all duration-300 md:flex ${
+      className={`fixed inset-y-0 left-0 z-[80] hidden shrink-0 flex-col border-r border-violet-400/15 bg-[#070b20]/90 backdrop-blur-xl transition-all duration-300 md:flex ${
         sidebarCollapsed ? 'w-20' : 'w-64'
       }`}
     >
@@ -151,7 +149,7 @@ export default function Sidebar() {
         ))}
 
         <div
-          className={`mt-4 rounded-xl border border-emerald-400/20 bg-emerald-500/5 p-3 ${
+          className={`mt-4 rounded-xl border border-emerald-400/20 bg-gradient-to-br from-emerald-500/10 via-transparent to-violet-500/10 p-3 shadow-glow-green ${
             sidebarCollapsed ? 'hidden' : 'block'
           }`}
         >

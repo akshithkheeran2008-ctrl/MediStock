@@ -44,7 +44,7 @@ function NotificationDropdown({ onNavigate }) {
       <button
         onClick={() => setIsOpen(!isOpen)}
         aria-label="Critical stockout alerts"
-        className="relative grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-cyan-400/10 bg-[#0a0f1e] text-slate-300 transition hover:bg-[#0a0f1e]/80 hover:text-white"
+        className="relative grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-cyan-400/10 bg-[#070b20] text-slate-300 transition hover:bg-[#070b20]/80 hover:text-white"
       >
         <Bell className="h-4 w-4" />
         {criticalCount > 0 && (
@@ -55,7 +55,7 @@ function NotificationDropdown({ onNavigate }) {
       </button>
 
       {isOpen && (
-        <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-cyan-400/10 bg-[#0a0f1e] shadow-2xl">
+        <div className="absolute right-0 z-50 mt-2 w-80 overflow-hidden rounded-xl border border-cyan-400/10 bg-[#070b20] shadow-2xl">
           <div className="flex items-center justify-between border-b border-cyan-400/10 px-4 py-2.5">
             <span className="label">Critical Stockouts</span>
             <span className="font-mono text-[10px] text-slate-400">{criticalCount} live</span>
@@ -109,7 +109,7 @@ export default function Header() {
   const criticalCount = stockouts.filter((r) => r.band === 'CRITICAL').length;
 
   return (
-    <header className="sticky top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-cyan-400/10 bg-[#030712]/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:px-6">
+    <header className="sticky top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-violet-400/15 bg-[#05081a]/75 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:px-6">
       <div className="flex items-center gap-3">
         <img src="./medistock.svg" alt="MediStock" className="h-7 w-7 sm:hidden" />
         <HeaderTitle />
@@ -117,18 +117,18 @@ export default function Header() {
         <button
           onClick={() => setCommandPaletteOpen(true)}
           aria-label="Search"
-          className="grid h-11 w-11 cursor-pointer place-items-center rounded-lg border border-cyan-400/10 bg-[#0a0f1e] text-slate-300 transition hover:border-cyan-400/30 hover:text-slate-200 lg:hidden"
+          className="glass-input grid h-11 w-11 cursor-pointer place-items-center rounded-lg text-slate-300 transition hover:text-slate-200 lg:hidden"
         >
           <Search className="h-5 w-5" />
         </button>
 
         <button
           onClick={() => setCommandPaletteOpen(true)}
-          className="hidden cursor-pointer items-center gap-2 rounded-lg border border-cyan-400/10 bg-[#0a0f1e] px-3 py-2 text-sm text-slate-400 transition hover:border-cyan-400/30 hover:text-slate-200 lg:flex"
+          className="glass-input hidden cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-400 transition hover:text-slate-200 lg:flex"
         >
           <Search className="h-4 w-4" />
           <span className="w-48 text-left">Search medicines, facilities, transfers...</span>
-          <kbd className="rounded border border-cyan-400/20 bg-[#030712] px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
+          <kbd className="rounded border border-cyan-400/20 bg-[#05081a] px-1.5 py-0.5 font-mono text-[10px] text-cyan-300">
             CTRL+K
           </kbd>
         </button>
@@ -144,7 +144,7 @@ export default function Header() {
           </div>
         )}
 
-        <div className="flex items-center gap-2 rounded-full border border-rose-500/20 bg-rose-500/5 px-3 py-1.5">
+        <div className="flex items-center gap-2 rounded-full border border-rose-500/20 bg-rose-500/5 px-3 py-1.5 shadow-glow-red">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75"></span>
             <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500"></span>
@@ -154,7 +154,7 @@ export default function Header() {
           </span>
         </div>
 
-        <div className="hidden items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-500/5 px-3 py-1.5 lg:flex">
+        <div className="hidden items-center gap-1.5 rounded-full border border-emerald-400/20 bg-emerald-500/5 px-3 py-1.5 shadow-glow-green lg:flex">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-400" />
           <span className="font-mono text-[11px] font-bold tracking-wider text-emerald-300">
             LEDGER VERIFIED · {auditLogs.length} ENTRIES
@@ -164,8 +164,8 @@ export default function Header() {
         <LiveClock />
         <NotificationDropdown onNavigate={setPage} />
 
-        <div className="flex items-center gap-2 rounded-lg border border-cyan-400/10 bg-[#0a0f1e] py-1.5 pl-1.5 pr-2">
-          <div className="grid h-7 w-7 place-items-center rounded-md bg-cyan-400 font-display text-[11px] font-bold text-[#030712]">
+        <div className="glass-input flex items-center gap-2 rounded-lg py-1.5 pl-1.5 pr-2">
+          <div className="grid h-7 w-7 place-items-center rounded-md bg-gradient-to-br from-blue-500 via-cyan-400 to-violet-500 font-display text-[11px] font-bold text-white shadow-glow">
             DP
           </div>
           <div className="hidden leading-none md:block">

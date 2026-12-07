@@ -28,7 +28,7 @@ const ICON_MAP = {
   ShieldCheck: ShieldCheck
 };
 
-const MODAL_CONTENT_CLASS = `relative w-full max-w-lg rounded-2xl border border-cyan-400/10 bg-[#030712] shadow-2xl`;
+const MODAL_CONTENT_CLASS = `relative w-full max-w-lg rounded-2xl border border-cyan-400/10 bg-[#05081a] shadow-2xl`;
 
 function Modal({ children }) {
   const { commandPaletteOpen, setCommandPaletteOpen } = useUi();
@@ -50,7 +50,7 @@ function Modal({ children }) {
     >
       <div className={MODAL_CONTENT_CLASS} onClick={handleContentClick}>
         {children}
-        <div className="flex items-center justify-between border-t border-cyan-400/10 bg-[#0a0f1e] px-4 py-2 rounded-b-2xl">
+        <div className="flex items-center justify-between border-t border-cyan-400/10 bg-[#070b20] px-4 py-2 rounded-b-2xl">
           <div className="flex items-center gap-2 font-mono text-[10px] text-slate-400">
             <MousePointer2 className="h-3 w-3" />
             <span>Navigate directly, or type to filter</span>
@@ -244,7 +244,7 @@ export default function CommandPalette() {
           placeholder="Search modules, medicines, or actions..."
           className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none"
         />
-        <kbd className="rounded border border-cyan-400/20 bg-[#0a0f1e] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
+        <kbd className="rounded border border-cyan-400/20 bg-[#070b20] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">
           ESC
         </kbd>
       </div>

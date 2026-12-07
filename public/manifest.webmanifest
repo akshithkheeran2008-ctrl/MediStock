@@ -1,5 +1,5 @@
 {
-  "background_color": "#030712",
+  "background_color": "#05081a",
   "categories": ["medical", "productivity"],
   "description": "MediStock — AI-powered medicine supply intelligence. Predict stockouts, track expiry, redistribute surplus and plan procurement before shortages happen. Simulated data demo.",
   "display": "standalone",
@@ -42,5 +42,5 @@
     }
   ],
   "start_url": "/",
-  "theme_color": "#030712"
+  "theme_color": "#05081a"
 }

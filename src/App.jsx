@@ -35,7 +35,7 @@ function PageLoader() {
   return (
     <div className="grid min-h-[60vh] place-items-center">
       <div className="text-center">
-        <div className="mx-auto h-12 w-12 animate-spin rounded-full border-2 border-cyan-400/20 border-t-cyan-400"></div>
+        <div className="mx-auto h-12 w-12 animate-spin rounded-full border-2 border-violet-400/20 border-t-cyan-400 shadow-glow"></div>
         <p className="mt-4 font-mono text-xs uppercase tracking-[0.2em] text-slate-400">
           Loading Supply Module
         </p>
@@ -70,7 +70,7 @@ export default function App() {
   const ActivePage = PAGES[page] || Dashboard;
 
   return (
-    <div className="grid-bg min-h-screen bg-[#030712] text-slate-100">
+    <div className="app-bg min-h-screen text-slate-100">
       <a
         href="#main-content"
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-cyan-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black"

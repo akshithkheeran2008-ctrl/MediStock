@@ -4,64 +4,108 @@
   :root {
     --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
-    --font-display: 'Orbitron', sans-serif;
+    --font-display: 'Sora', 'Orbitron', sans-serif;
+    /* Neo-glassmorphism neon palette */
+    --navy: #05081a;
+    --navy-2: #0a0f24;
+    --neon-blue: #3b82f6;
+    --neon-cyan: #22d3ee;
+    --neon-teal: #2dd4bf;
+    --neon-violet: #8b5cf6;
+    --neon-mint: #34d399;
   }
 
   body {
     font-family: var(--font-sans);
-    background-color: #030712;
-    color: #f1f5f9;
+    background-color: var(--navy);
+    color: #eef2ff;
     overflow-x: hidden;
   }
 }
 
 .font-display {
-  font-family: var(--font-display), 'Orbitron', sans-serif;
+  font-family: var(--font-display), 'Sora', 'Orbitron', sans-serif;
 }
 
 .font-mono {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
 }
 
-/* Cyber Abyss Color System */
+/* Deep navy scale (replaces the old abyss scale) */
 .bg-abyss-950 {
-  background-color: #030712;
+  background-color: #05081a;
 }
 .bg-abyss-900 {
-  background-color: #08101e;
+  background-color: #0a0f24;
 }
 .bg-abyss-850 {
-  background-color: #0c182c;
+  background-color: #0d1530;
 }
 .bg-abyss-800 {
-  background-color: #11223d;
+  background-color: #12203f;
 }
 .bg-abyss-600 {
   background-color: #1e3a5f;
 }
 
-/* Grid Background */
+/* App shell background — dark navy with a soft aurora wash (electric blue,
+   violet, teal). Fixed so the glow stays put while content scrolls. */
+.app-bg {
+  background-color: #05081a;
+  background-image:
+    radial-gradient(ellipse 60% 45% at 12% -5%, rgba(59, 130, 246, 0.22), transparent 65%),
+    radial-gradient(ellipse 55% 40% at 92% 0%, rgba(139, 92, 246, 0.18), transparent 65%),
+    radial-gradient(ellipse 50% 35% at 50% 110%, rgba(45, 212, 191, 0.12), transparent 65%),
+    linear-gradient(rgba(139, 92, 246, 0.05) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.05) 1px, transparent 1px);
+  background-size:
+    auto,
+    auto,
+    auto,
+    32px 32px,
+    32px 32px;
+  background-attachment: fixed;
+}
+
+/* Grid Background (used by boot screen + error state) */
 .grid-bg {
   background-image:
-    linear-gradient(#22d3ee0d 1px, transparent 1px),
-    linear-gradient(90deg, #22d3ee0d 1px, transparent 1px);
+    linear-gradient(rgba(139, 92, 246, 0.07) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(139, 92, 246, 0.07) 1px, transparent 1px);
   background-size: 32px 32px;
 }
 
-/* Glass & Border Panels */
+/* Neo-glassmorphism panels — translucent glass, soft gradient border feel,
+   inner top highlight and a deep soft shadow. */
 .panel {
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  background-color: rgba(6, 13, 27, 0.85);
-  border: 1px solid rgba(34, 211, 238, 0.15);
-  border-radius: 0.75rem;
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  background:
+    linear-gradient(160deg, rgba(148, 163, 255, 0.09), rgba(255, 255, 255, 0.03) 45%, rgba(34, 211, 238, 0.05));
+  border: 1px solid rgba(148, 163, 255, 0.16);
+  border-radius: 1rem;
   position: relative;
   box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.05),
-    0 10px 30px -15px rgba(0, 0, 0, 0.7);
+    inset 0 1px 0 rgba(255, 255, 255, 0.09),
+    inset 0 -1px 0 rgba(139, 92, 246, 0.08),
+    0 18px 40px -18px rgba(2, 6, 23, 0.9);
+  transition:
+    transform 0.25s ease,
+    box-shadow 0.25s ease,
+    border-color 0.25s ease;
 }
 
-/* HUD Sci-Fi Corner Brackets */
+/* Opt-in hover lift for stat cards and interactive panels. */
+.card-hover:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.38);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.12),
+    0 0 28px -6px rgba(34, 211, 238, 0.45),
+    0 22px 44px -18px rgba(2, 6, 23, 0.9);
+}
+
+/* Gradient corner brackets — cyan top-left, violet bottom-right. */
 .panel-corners {
   position: relative;
 }
@@ -69,25 +113,30 @@
 .panel-corners::after {
   content: '';
   pointer-events: none;
-  border-color: rgba(34, 211, 238, 0.7);
-  width: 12px;
-  height: 12px;
+  width: 14px;
+  height: 14px;
   position: absolute;
   z-index: 10;
 }
 .panel-corners::before {
-  border-top: 2px solid;
-  border-left: 2px solid;
-  border-top-left-radius: 6px;
+  border-top: 2px solid rgba(34, 211, 238, 0.75);
+  border-left: 2px solid rgba(34, 211, 238, 0.75);
+  border-top-left-radius: 8px;
   top: -1px;
   left: -1px;
 }
 .panel-corners::after {
-  border-bottom: 2px solid;
-  border-right: 2px solid;
-  border-bottom-right-radius: 6px;
+  border-bottom: 2px solid rgba(139, 92, 246, 0.75);
+  border-right: 2px solid rgba(139, 92, 246, 0.75);
+  border-bottom-right-radius: 8px;
   bottom: -1px;
   right: -1px;
+}
+
+/* Glowing headline numbers inside panels — the glow takes the number's own
+   semantic colour (rose for critical, amber for expiry, cyan for transfers). */
+.panel .font-display.text-2xl {
+  text-shadow: 0 0 22px currentColor;
 }
 
 /* Tactical Labels */
@@ -100,15 +149,99 @@
   font-weight: 600;
 }
 
+/* Gradient text — for brand, headings and hero numbers. */
+.text-gradient {
+  background: linear-gradient(100deg, #60a5fa, #22d3ee 55%, #2dd4bf);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-violet {
+  background: linear-gradient(100deg, #a78bfa, #22d3ee 60%, #34d399);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.text-gradient-mint {
+  background: linear-gradient(100deg, #2dd4bf, #34d399 60%, #a3e635);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* Primary neon button — blue → cyan → violet gradient with glow. */
+.btn-neon {
+  background-image: linear-gradient(135deg, #2563eb, #06b6d4 52%, #7c3aed);
+  box-shadow:
+    0 0 24px -4px rgba(56, 189, 248, 0.55),
+    0 10px 26px -10px rgba(124, 58, 237, 0.5);
+  transition:
+    filter 0.2s ease,
+    transform 0.2s ease,
+    box-shadow 0.2s ease;
+}
+.btn-neon:hover {
+  filter: brightness(1.12);
+  transform: translateY(-1px);
+  box-shadow:
+    0 0 32px -2px rgba(56, 189, 248, 0.7),
+    0 14px 30px -10px rgba(124, 58, 237, 0.6);
+}
+.btn-neon:active {
+  transform: translateY(0) scale(0.98);
+}
+
+/* Active navigation item — gradient wash, violet edge and a soft glow. */
+.nav-active {
+  background: linear-gradient(90deg, rgba(59, 130, 246, 0.24), rgba(34, 211, 238, 0.12) 60%, transparent);
+  border: 1px solid rgba(34, 211, 238, 0.28);
+  box-shadow: 0 0 20px -6px rgba(34, 211, 238, 0.55);
+  color: #fff;
+}
+.nav-active::before {
+  content: '';
+  position: absolute;
+  left: -1px;
+  top: 20%;
+  bottom: 20%;
+  width: 3px;
+  border-radius: 999px;
+  background: linear-gradient(180deg, #3b82f6, #22d3ee, #8b5cf6);
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.8);
+}
+
+/* Glass input — search, selects and command palette fields. */
+.glass-input {
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(148, 163, 255, 0.18);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+}
+.glass-input:focus-within,
+.glass-input:focus {
+  border-color: rgba(34, 211, 238, 0.5);
+  box-shadow: 0 0 18px -4px rgba(34, 211, 238, 0.5);
+}
+
+/* Status badges — a soft glow in the badge's own semantic colour. */
+span[class*='ring-1'] {
+  filter: drop-shadow(0 0 6px currentColor);
+}
+
 /* Glow Shadows */
 .shadow-glow {
-  box-shadow: 0 0 24px -2px rgba(34, 211, 238, 0.45);
+  box-shadow:
+    0 0 24px -2px rgba(34, 211, 238, 0.5),
+    0 0 48px -12px rgba(139, 92, 246, 0.45);
 }
 .shadow-glow-green {
-  box-shadow: 0 0 24px -4px rgba(52, 211, 153, 0.5);
+  box-shadow: 0 0 24px -4px rgba(52, 211, 153, 0.55);
 }
 .shadow-glow-red {
   box-shadow: 0 0 24px -4px rgba(244, 63, 94, 0.55);
+}
+.shadow-glow-violet {
+  box-shadow: 0 0 24px -4px rgba(139, 92, 246, 0.55);
 }
 
 @keyframes blink {
@@ -118,6 +251,20 @@
 }
 .animate-blink {
   animation: 1s step-end infinite blink;
+}
+
+/* Slow breathing glow for live indicators. */
+@keyframes breathe {
+  0%,
+  100% {
+    opacity: 0.65;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.animate-breathe {
+  animation: 2.4s ease-in-out infinite breathe;
 }
 
 /* CRT Scanlines */
@@ -130,7 +277,7 @@
 }
 .scanline::after {
   content: '';
-  background: linear-gradient(transparent, rgba(34, 211, 238, 0.06), transparent);
+  background: linear-gradient(transparent, rgba(34, 211, 238, 0.05), transparent);
   height: 35%;
   animation: 6s linear infinite scan;
   position: absolute;
@@ -193,20 +340,21 @@
   height: 6px;
 }
 ::-webkit-scrollbar-track {
-  background: rgba(3, 7, 18, 0.6);
+  background: rgba(5, 8, 26, 0.6);
 }
 ::-webkit-scrollbar-thumb {
-  background: rgba(34, 211, 238, 0.25);
+  background: linear-gradient(180deg, #3b82f6, #8b5cf6);
   border-radius: 3px;
 }
 ::-webkit-scrollbar-thumb:hover {
-  background: rgba(34, 211, 238, 0.5);
+  background: linear-gradient(180deg, #60a5fa, #a78bfa);
 }
 
 /* Accessibility: Focus indicators for keyboard navigation */
 :focus-visible {
   outline: 2px solid #22d3ee !important;
   outline-offset: 2px !important;
+  box-shadow: 0 0 12px rgba(34, 211, 238, 0.4) !important;
 }
 
 /* Accessibility: Support prefers-reduced-motion */
@@ -227,6 +375,7 @@
   .animate-ticker,
   .animate-dash,
   .animate-blink,
+  .animate-breathe,
   .animate-spin,
   .animate-pulse {
     animation: none !important;
