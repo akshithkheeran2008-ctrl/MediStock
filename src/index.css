@@ -139,6 +139,24 @@
   text-shadow: 0 0 22px currentColor;
 }
 
+/* Data tables — breathing room between columns. The table cells carry only
+   vertical padding in the markup, so a right-aligned value could touch the
+   next column (seen live: "↘ -5.1%10 Dec 2026"). Cells that already set
+   their own px-* utility keep it — a class beats this element selector. */
+table th,
+table td {
+  padding-left: 0.75rem;
+  padding-right: 0.75rem;
+}
+table th:first-child,
+table td:first-child {
+  padding-left: 0;
+}
+table th:last-child,
+table td:last-child {
+  padding-right: 0;
+}
+
 /* Tactical Labels */
 .label {
   text-transform: uppercase;
