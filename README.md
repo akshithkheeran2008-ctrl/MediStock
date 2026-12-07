@@ -1,0 +1,68 @@
+# MediStock — Medicine Supply Intelligence
+
+Prevent essential medicine stockouts **before they happen**. MediStock is an AI-powered
+supply intelligence platform that predicts shortages, flags expiring stock, matches
+surplus facilities with facilities facing shortages, and plans procurement — using
+simulated inventory records, consumption history, expiry data and supply-chain data.
+
+> Demo — simulated data only. No real patients, stock, or orders. Every number
+> is computed by a deterministic rules engine from simulated records.
+
+## The brief's worked example — live in the app
+
+| Medicine   | Facility A | Facility B | Facility C |
+| ---------- | ---------- | ---------- | ---------- |
+| Medicine X | 5 units    | 100 units  | 20 units   |
+| Medicine Y | 80 units   | 10 units   | 15 units   |
+| Medicine Z | 20 units   | 15 units   | 120 units  |
+
+The engine discovers: Facility A runs out of Medicine X in **4 days** (5 units at
+1.25/day), Facility B holds sufficient Medicine X, and some of Facility B's stock
+may expire before being consumed. A transfer proposal is generated automatically.
+
+## Pages
+
+| Route             | Page                                                                                                         |
+| ----------------- | ------------------------------------------------------------------------------------------------------------ |
+| `/`               | Command Center — KPIs, top at-risk medicines, recent audit events                                            |
+| `/stockouts`      | Predictive Stockout Intelligence — every medicine × facility pair with days-to-stockout, trend and risk band |
+| `/expiry`         | Expiry Intelligence — batches expiring in 7/14/30 days, wastage value, recommended action                    |
+| `/redistribution` | Smart Redistribution — transfer proposals with Approve/Deny (writes to the audit trail)                      |
+| `/procurement`    | Procurement Planning — reorder quantities, costs, stockout date vs arrival date                              |
+| `/decisions`      | AI Decision Intelligence — explainable cards: why, affected facilities, recommended action                   |
+| `/audit`          | Audit Trail — hash-chained decision log with Verify Chain and CSV export                                     |
+
+## How the engine works (deterministic, rules-based)
+
+- **Days to stockout** = current stock ÷ average daily consumption (mean of the 30-day history).
+  Risk bands: CRITICAL ≤ 5 days, HIGH ≤ 10, MEDIUM ≤ 20, LOW otherwise.
+- **Expiry risk**: a batch is at risk when the facility cannot consume it before it
+  expires; wastage value = at-risk quantity × unit cost.
+- **Redistribution**: for each shortage, find facilities holding more than 30 days of
+  their own consumption of the same medicine; prefer the earliest-expiring surplus
+  batch, then the nearest facility. Transfer qty = min(shortage need, surplus above
+  the 30-day buffer).
+- **Procurement**: reorder qty = (lead time + 14 days buffer) × avg daily
+  consumption − current stock, only when positive.
+- **Audit log**: every decision is hashed with SHA-256 chained to the previous entry
+  (`hash = sha256(prevHash + entry fields)`). "Verify Chain" recomputes every hash.
+
+## For developers
+
+```bash
+npm install   # install
+npm run dev   # run locally — http://localhost:5174
+npm run build # production build
+npm run check # headless engine verification (no browser needed)
+```
+
+State lives in memory: proposals start PENDING and an authorised Approve/Deny
+updates the proposal and appends a hash-chained audit entry. Simulated date is
+7 Dec 2026, so expiry and stockout dates are reproducible.
+
+## Honest notes
+
+This is a defensive demo, not a production pharmacy control. It predicts and
+recommends inside a sandbox; it is not connected to any real hospital, supplier
+or patient record. All facilities, medicines, stock levels and consumption
+figures are simulated.

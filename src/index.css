@@ -1,0 +1,234 @@
+@import 'tailwindcss';
+
+@layer base {
+  :root {
+    --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Orbitron', sans-serif;
+  }
+
+  body {
+    font-family: var(--font-sans);
+    background-color: #030712;
+    color: #f1f5f9;
+    overflow-x: hidden;
+  }
+}
+
+.font-display {
+  font-family: var(--font-display), 'Orbitron', sans-serif;
+}
+
+.font-mono {
+  font-family: var(--font-mono), 'JetBrains Mono', monospace;
+}
+
+/* Cyber Abyss Color System */
+.bg-abyss-950 {
+  background-color: #030712;
+}
+.bg-abyss-900 {
+  background-color: #08101e;
+}
+.bg-abyss-850 {
+  background-color: #0c182c;
+}
+.bg-abyss-800 {
+  background-color: #11223d;
+}
+.bg-abyss-600 {
+  background-color: #1e3a5f;
+}
+
+/* Grid Background */
+.grid-bg {
+  background-image:
+    linear-gradient(#22d3ee0d 1px, transparent 1px),
+    linear-gradient(90deg, #22d3ee0d 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+/* Glass & Border Panels */
+.panel {
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  background-color: rgba(6, 13, 27, 0.85);
+  border: 1px solid rgba(34, 211, 238, 0.15);
+  border-radius: 0.75rem;
+  position: relative;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 10px 30px -15px rgba(0, 0, 0, 0.7);
+}
+
+/* HUD Sci-Fi Corner Brackets */
+.panel-corners {
+  position: relative;
+}
+.panel-corners::before,
+.panel-corners::after {
+  content: '';
+  pointer-events: none;
+  border-color: rgba(34, 211, 238, 0.7);
+  width: 12px;
+  height: 12px;
+  position: absolute;
+  z-index: 10;
+}
+.panel-corners::before {
+  border-top: 2px solid;
+  border-left: 2px solid;
+  border-top-left-radius: 6px;
+  top: -1px;
+  left: -1px;
+}
+.panel-corners::after {
+  border-bottom: 2px solid;
+  border-right: 2px solid;
+  border-bottom-right-radius: 6px;
+  bottom: -1px;
+  right: -1px;
+}
+
+/* Tactical Labels */
+.label {
+  text-transform: uppercase;
+  letter-spacing: 0.2em;
+  color: #94a3b8;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+/* Glow Shadows */
+.shadow-glow {
+  box-shadow: 0 0 24px -2px rgba(34, 211, 238, 0.45);
+}
+.shadow-glow-green {
+  box-shadow: 0 0 24px -4px rgba(52, 211, 153, 0.5);
+}
+.shadow-glow-red {
+  box-shadow: 0 0 24px -4px rgba(244, 63, 94, 0.55);
+}
+
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.animate-blink {
+  animation: 1s step-end infinite blink;
+}
+
+/* CRT Scanlines */
+.scanline {
+  pointer-events: none;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  z-index: 20;
+}
+.scanline::after {
+  content: '';
+  background: linear-gradient(transparent, rgba(34, 211, 238, 0.06), transparent);
+  height: 35%;
+  animation: 6s linear infinite scan;
+  position: absolute;
+  left: 0;
+  right: 0;
+}
+
+/* Keyframes */
+@keyframes scan {
+  0% {
+    top: -35%;
+  }
+  100% {
+    top: 100%;
+  }
+}
+
+@keyframes sweep {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes ticker {
+  0% {
+    transform: translateX(0);
+  }
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+@keyframes dash {
+  to {
+    stroke-dashoffset: -40px;
+  }
+}
+
+/* Animation utilities */
+.animate-sweep {
+  animation: 4s linear infinite sweep;
+}
+
+.animate-ticker {
+  display: flex;
+  width: max-content;
+  animation: 45s linear infinite ticker;
+}
+.animate-ticker:hover {
+  animation-play-state: paused;
+}
+
+.animate-dash {
+  animation: 1.2s linear infinite dash;
+}
+
+/* Scrollbar styling */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+::-webkit-scrollbar-track {
+  background: rgba(3, 7, 18, 0.6);
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(34, 211, 238, 0.25);
+  border-radius: 3px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(34, 211, 238, 0.5);
+}
+
+/* Accessibility: Focus indicators for keyboard navigation */
+:focus-visible {
+  outline: 2px solid #22d3ee !important;
+  outline-offset: 2px !important;
+}
+
+/* Accessibility: Support prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+  .scanline,
+  .scanline::after {
+    display: none !important;
+  }
+  .animate-sweep,
+  .animate-ticker,
+  .animate-dash,
+  .animate-blink,
+  .animate-spin,
+  .animate-pulse {
+    animation: none !important;
+  }
+}

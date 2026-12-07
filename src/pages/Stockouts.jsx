@@ -1,0 +1,235 @@
+import React, { useMemo, useState } from 'react';
+import { Search, Filter, TrendingDown, TrendingUp, Minus } from 'lucide-react';
+import { useSupply } from '../context/AppContext.jsx';
+import SectionHeader from '../components/SectionHeader.jsx';
+import { formatDate } from '../services';
+import { sanitizeInput } from '../utils/sanitize.js';
+
+const BANDS = ['all', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
+
+const RISK_STYLES = {
+  CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
+  HIGH: 'bg-orange-500/20 text-orange-300 ring-orange-400/40',
+  MEDIUM: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
+  LOW: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
+};
+
+export default function Stockouts() {
+  const { stockouts } = useSupply();
+  const [filterBand, setFilterBand] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [selected, setSelected] = useState(/** @type {string | null} */ (null));
+
+  const counts = useMemo(() => {
+    const c = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
+    for (const r of stockouts) c[r.band] += 1;
+    return c;
+  }, [stockouts]);
+
+  const filtered = useMemo(() => {
+    const term = searchTerm.trim().toLowerCase();
+    return stockouts.filter((r) => {
+      if (filterBand !== 'all' && r.band !== filterBand) return false;
+      if (!term) return true;
+      return (
+        r.medicineName.toLowerCase().includes(term) ||
+        r.facilityName.toLowerCase().includes(term) ||
+        r.facilityFullName.toLowerCase().includes(term) ||
+        r.category.toLowerCase().includes(term)
+      );
+    });
+  }, [stockouts, filterBand, searchTerm]);
+
+  const sel = selected
+    ? stockouts.find((r) => `${r.facilityId}-${r.medicineId}` === selected)
+    : null;
+  const maxHistory = sel ? Math.max(...sel.history, 1) : 1;
+
+  return (
+    <div className="space-y-6">
+      <SectionHeader
+        eyebrow="02 · Predictive Stockout Intelligence"
+        title="Which Medicines Run Out — and When"
+        desc="Every medicine × facility pair, ranked by days of cover. Days-to-stockout = current stock ÷ average daily consumption (30-day history). Click any row for the full explanation and consumption history."
+      />
+
+      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+        <div className="panel panel-corners p-4 space-y-1">
+          <div className="label">Critical — ≤5 Days</div>
+          <div className="font-display text-2xl font-bold text-rose-400">{counts.CRITICAL}</div>
+          <div className="text-[10px] text-slate-400">Act today</div>
+        </div>
+        <div className="panel panel-corners p-4 space-y-1">
+          <div className="label">High — ≤10 Days</div>
+          <div className="font-display text-2xl font-bold text-orange-300">{counts.HIGH}</div>
+          <div className="text-[10px] text-slate-400">Order or transfer now</div>
+        </div>
+        <div className="panel panel-corners p-4 space-y-1">
+          <div className="label">Medium — ≤20 Days</div>
+          <div className="font-display text-2xl font-bold text-amber-300">{counts.MEDIUM}</div>
+          <div className="text-[10px] text-slate-400">Plan replenishment</div>
+        </div>
+        <div className="panel panel-corners p-4 space-y-1">
+          <div className="label">Low — &gt;20 Days</div>
+          <div className="font-display text-2xl font-bold text-emerald-400">{counts.LOW}</div>
+          <div className="text-[10px] text-slate-400">Comfortable cover</div>
+        </div>
+      </div>
+
+      <div className="panel flex flex-wrap items-center justify-between gap-4 p-4 font-mono text-xs">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="mr-1 flex items-center gap-1 text-slate-400">
+            <Filter className="h-3.5 w-3.5" /> Risk:
+          </span>
+          {BANDS.map((b) => (
+            <button
+              key={b}
+              onClick={() => setFilterBand(b)}
+              className={`cursor-pointer rounded-lg border px-3 py-1.5 uppercase transition ${
+                filterBand === b
+                  ? 'border-cyan-400 bg-cyan-400/15 text-cyan-200'
+                  : 'border-cyan-400/10 text-slate-400 hover:bg-white/5'
+              }`}
+            >
+              {b}
+            </button>
+          ))}
+        </div>
+        <div className="relative w-full max-w-xs">
+          <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(sanitizeInput(e.target.value))}
+            placeholder="Search medicine or facility..."
+            aria-label="Search stockout predictions"
+            className="w-full rounded-lg border border-cyan-400/15 bg-[#030712] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-600 focus:border-cyan-400/50 focus:outline-none"
+          />
+        </div>
+      </div>
+
+      <div className="panel p-5">
+        <div className="mb-3 flex items-center justify-between border-b border-cyan-400/10 pb-3">
+          <h2 className="text-lg font-bold text-white">All Medicine × Facility Pairs</h2>
+          <span className="font-mono text-xs text-slate-400">
+            Showing {filtered.length} of {stockouts.length}
+          </span>
+        </div>
+        {filtered.length === 0 ? (
+          <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
+            No pairs match this filter.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left font-mono text-xs">
+              <thead>
+                <tr className="border-b border-cyan-400/10 text-slate-400">
+                  <th className="pb-2 font-normal">Medicine</th>
+                  <th className="pb-2 font-normal">Facility</th>
+                  <th className="pb-2 text-right font-normal">Stock</th>
+                  <th className="pb-2 text-right font-normal">Use / Day</th>
+                  <th className="pb-2 text-right font-normal">Days Left</th>
+                  <th className="pb-2 text-right font-normal">Trend</th>
+                  <th className="pb-2 font-normal">Stockout Date</th>
+                  <th className="pb-2 text-right font-normal">Risk</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-cyan-400/5">
+                {filtered.map((r) => (
+                  <tr
+                    key={`${r.facilityId}-${r.medicineId}`}
+                    onClick={() => setSelected(`${r.facilityId}-${r.medicineId}`)}
+                    className={`cursor-pointer transition hover:bg-white/5 ${selected === `${r.facilityId}-${r.medicineId}` ? 'bg-cyan-400/10' : ''}`}
+                  >
+                    <td className="py-2.5 text-slate-100">{r.medicineName}</td>
+                    <td className="py-2.5 text-slate-400">{r.facilityName}</td>
+                    <td className="py-2.5 text-right text-slate-300">{r.stock}</td>
+                    <td className="py-2.5 text-right text-slate-300">{r.avgDaily.toFixed(2)}</td>
+                    <td className="py-2.5 text-right font-bold text-white">{r.days.toFixed(1)}</td>
+                    <td className="py-2.5 text-right">
+                      <span
+                        className={`inline-flex items-center gap-1 ${r.trendPct > 2 ? 'text-rose-300' : r.trendPct < -2 ? 'text-emerald-300' : 'text-slate-400'}`}
+                      >
+                        {r.trendPct > 2 ? (
+                          <TrendingUp className="h-3 w-3" />
+                        ) : r.trendPct < -2 ? (
+                          <TrendingDown className="h-3 w-3" />
+                        ) : (
+                          <Minus className="h-3 w-3" />
+                        )}
+                        {r.trendPct >= 0 ? '+' : ''}
+                        {r.trendPct.toFixed(1)}%
+                      </span>
+                    </td>
+                    <td className="py-2.5 text-slate-400">{formatDate(r.stockoutDate)}</td>
+                    <td className="py-2.5 text-right">
+                      <span
+                        className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[r.band] || RISK_STYLES.LOW}`}
+                      >
+                        {r.band}
+                      </span>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {sel ? (
+        <div className="panel panel-corners space-y-4 p-5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-400/10 pb-3">
+            <h2 className="text-lg font-bold text-white">
+              {sel.medicineName} at {sel.facilityName} — {sel.facilityFullName}
+            </h2>
+            <span
+              className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[sel.band] || RISK_STYLES.LOW}`}
+            >
+              {sel.band}
+            </span>
+          </div>
+          <p className="text-sm leading-relaxed text-slate-300">{sel.explanation}</p>
+          <div>
+            <div className="label mb-2">Daily consumption — last 30 days (units/day)</div>
+            <div className="flex h-24 items-end gap-[2px]">
+              {sel.history.map((v, i) => (
+                <div
+                  key={i}
+                  className={`flex-1 rounded-t ${v > sel.avgDaily ? 'bg-rose-400/70' : 'bg-cyan-400/60'}`}
+                  style={{ height: `${Math.max(4, (v / maxHistory) * 100)}%` }}
+                  title={`Day ${i + 1}: ${v} units`}
+                />
+              ))}
+            </div>
+            <div className="mt-1 flex justify-between font-mono text-[10px] text-slate-500">
+              <span>30 days ago</span>
+              <span>Average {sel.avgDaily.toFixed(2)}/day</span>
+              <span>Today</span>
+            </div>
+          </div>
+          <div className="grid grid-cols-2 gap-3 font-mono text-xs md:grid-cols-4">
+            <div className="rounded-lg bg-white/[0.03] p-3">
+              <div className="label">Stock</div>
+              <div className="mt-1 text-base font-bold text-white">{sel.stock} units</div>
+            </div>
+            <div className="rounded-lg bg-white/[0.03] p-3">
+              <div className="label">Lead Time</div>
+              <div className="mt-1 text-base font-bold text-white">{sel.leadTimeDays} days</div>
+            </div>
+            <div className="rounded-lg bg-white/[0.03] p-3">
+              <div className="label">Unit Cost</div>
+              <div className="mt-1 text-base font-bold text-white">₹{sel.unitCost}</div>
+            </div>
+            <div className="rounded-lg bg-white/[0.03] p-3">
+              <div className="label">Stockout Date</div>
+              <div className="mt-1 text-base font-bold text-white">
+                {formatDate(sel.stockoutDate)}
+              </div>
+            </div>
+          </div>
+        </div>
+      ) : null}
+    </div>
+  );
+}

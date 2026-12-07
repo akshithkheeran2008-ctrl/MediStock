@@ -1,0 +1,54 @@
+/**
+ * @file index.js
+ * MediStock engine — single entry point. Every number on every page comes
+ * from here, computed from the simulated inventory data. Nothing is
+ * hardcoded in the UI.
+ */
+import { STOCK } from '../data/index.js';
+import { analyseStockouts } from './stockout.js';
+import { analyseExpiry } from './expiry.js';
+import { matchRedistribution } from './redistribution.js';
+import { planProcurement } from './procurement.js';
+import { buildDecisions } from './decisions.js';
+import { buildInitialLog } from './audit.js';
+
+export function analyseAll(stock = STOCK) {
+  const stockouts = analyseStockouts(stock);
+  const expiry = analyseExpiry(stock, stockouts);
+  const proposals = matchRedistribution(stock, stockouts);
+  const procurement = planProcurement(stock, stockouts);
+  const decisions = buildDecisions({ stockouts, expiry, proposals, procurement });
+  const auditLog = buildInitialLog({ stockouts, proposals, procurement });
+
+  const criticalCount = stockouts.filter((r) => r.band === 'CRITICAL').length;
+  const predictedStockouts = stockouts.filter(
+    (r) => r.band === 'CRITICAL' || r.band === 'HIGH'
+  ).length;
+  const expiringSoon = expiry.length;
+  const wastageValue = Math.round(expiry.reduce((sum, e) => sum + e.wastageValue, 0));
+  const totalProcurementCost = procurement.reduce((sum, p) => sum + p.totalCost, 0);
+
+  return {
+    stockouts,
+    expiry,
+    proposals,
+    procurement,
+    decisions,
+    auditLog,
+    kpis: {
+      predictedStockouts,
+      criticalCount,
+      expiringSoon,
+      wastageValue,
+      transfersProposed: proposals.length,
+      procurementNeeded: procurement.length,
+      totalProcurementCost,
+      totalPairs: stockouts.length
+    }
+  };
+}
+
+export { STOCK } from '../data/index.js';
+export { sha256 } from '../utils/crypto.js';
+export { verifyChain, appendEntry } from './audit.js';
+export { SIM_DATE, SIM_DATE_LABEL, riskBand, formatDate, addDays, inr } from './core.js';
