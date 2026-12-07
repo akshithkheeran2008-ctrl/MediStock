@@ -43,7 +43,11 @@ function NotificationDropdown({ onNavigate }) {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        aria-label="Critical stockout alerts"
+        aria-label={
+          criticalCount > 0
+            ? `Critical stockout alerts: ${criticalCount}`
+            : 'Critical stockout alerts'
+        }
         className="relative grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-cyan-400/10 bg-[#070b20] text-slate-300 transition hover:bg-[#070b20]/80 hover:text-white"
       >
         <Bell className="h-4 w-4" />
@@ -95,10 +99,12 @@ function HeaderTitle() {
   const activeItem = NAV_ITEMS.find((item) => item.id === page);
   const title = activeItem ? activeItem.label : 'Command Center';
 
+  // Not an <h1>: each page already has exactly one <h1> in its
+  // SectionHeader. This is a repeated navigation label, not a heading.
   return (
-    <h1 className="hidden font-display text-lg font-bold tracking-wide text-white sm:block">
+    <div className="hidden font-display text-lg font-bold tracking-wide text-white sm:block">
       {title}
-    </h1>
+    </div>
   );
 }
 

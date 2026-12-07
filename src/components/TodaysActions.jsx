@@ -87,7 +87,7 @@ export default function TodaysActions() {
         <div>
           <span className="label text-cyan-300">Field Worker&apos;s Day</span>
           <h2 className="text-lg font-bold text-white">Today&apos;s Actions</h2>
-          <p className="mt-0.5 font-mono text-[10px] text-slate-500">
+          <p className="mt-0.5 font-mono text-[10px] text-slate-400">
             Data as of {SIM_DATE_LABEL} · Simulated — most urgent first
           </p>
         </div>

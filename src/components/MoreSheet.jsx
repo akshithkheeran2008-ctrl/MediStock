@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import PropTypes from 'prop-types';
 import {
   BrainCircuit,
@@ -52,6 +52,19 @@ function SheetRow({ icon: Icon, label, sub, onClick, badge }) {
 export default function MoreSheet({ open, onClose }) {
   const { setPage, canInstall, isIOS, isStandalone, showIosInstructions, promptInstall } = useUi();
   const [showIosSteps, setShowIosSteps] = useState(false);
+  const closeRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
+
+  // Escape closes the sheet; focus moves to the Close button on open so
+  // keyboard users land inside the dialog instead of behind it.
+  useEffect(() => {
+    if (!open) return;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    closeRef.current?.focus();
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [open, onClose]);
 
   if (!open) return null;
 
@@ -83,6 +96,7 @@ export default function MoreSheet({ open, onClose }) {
         <div className="mb-2 flex items-center justify-between">
           <span className="label">More</span>
           <button
+            ref={closeRef}
             onClick={onClose}
             aria-label="Close"
             className="grid h-11 w-11 cursor-pointer place-items-center rounded-full text-slate-400 hover:bg-white/5"

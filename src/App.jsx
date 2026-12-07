@@ -91,7 +91,7 @@ export default function App() {
             </Suspense>
           </ErrorBoundary>
 
-          <footer className="mt-10 border-t border-cyan-400/10 pt-4 text-center font-mono text-[10px] text-slate-500">
+          <footer className="mt-10 border-t border-cyan-400/10 pt-4 text-center font-mono text-[10px] text-slate-400">
             MediStock · Demo — simulated data only. No real patients, stock, or orders. Predictions
             are computed by a deterministic rules engine from simulated inventory records.
           </footer>

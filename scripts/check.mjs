@@ -2,7 +2,7 @@
 // Imports the engine + data directly (pure ESM, no JSX, no JSON imports).
 // Exits non-zero if any check fails.
 import { STOCK, FACILITIES, MEDICINES } from '../src/data/index.js';
-import { analyseAll, sha256, verifyChain } from '../src/services/index.js';
+import { analyseAll, sha256, verifyChain, projectedImpact, validateStock } from '../src/services/index.js';
 import { mean, daysToStockout, addDays, SIM_DATE, riskBand } from '../src/services/core.js';
 
 let failures = 0;
@@ -199,6 +199,26 @@ check(
   FACILITIES.length === 6 && MEDICINES.length === 15,
   `${FACILITIES.length} facilities, ${MEDICINES.length} medicines`
 );
+
+// Projected impact is computed from the same engine rows, never estimated.
+const impact = projectedImpact({ stockouts, expiry, proposals });
+check(
+  'Projected impact covers every pending transfer',
+  impact.transfers === proposals.filter((p) => p.status === 'PENDING').length,
+  `${impact.transfers} pending transfers`
+);
+check(
+  'Projected impact numbers are finite and non-negative',
+  Number.isFinite(impact.daysCoverGained) &&
+    impact.daysCoverGained >= 0 &&
+    impact.criticalResolved >= 0 &&
+    impact.wastageAvoidedValue >= 0 &&
+    impact.wastageAvoidedUnits >= 0,
+  `+${impact.daysCoverGained} days cover, ${impact.criticalResolved} critical resolved, ₹${impact.wastageAvoidedValue} wastage avoided`
+);
+
+// The shipped simulated data is clean — validation finds nothing.
+check('Simulated inventory passes validation', validateStock(STOCK).length === 0, '0 issues');
 
 console.log(
   `\n${failures === 0 ? 'ALL CHECKS PASSED' : `${failures} CHECK(S) FAILED`} — ${stockouts.length} stockout rows, ${expiry.length} expiry rows, ${proposals.length} proposals, ${procurement.length} procurement rows, ${auditLog.length} audit entries`

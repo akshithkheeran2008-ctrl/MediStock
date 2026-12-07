@@ -1,13 +1,15 @@
-import React from 'react';
+import React, { memo } from 'react';
 
 /**
+ * Memoized: props are strings (and an optional node), so a parent re-render
+ * for unrelated state does not re-render the header.
  * @param {object} props
  * @param {string} [props.eyebrow]
  * @param {string} props.title
  * @param {string} [props.desc]
  * @param {React.ReactNode} [props.right]
  */
-export default function SectionHeader({ eyebrow, title, desc, right }) {
+function SectionHeader({ eyebrow, title, desc, right }) {
   return (
     <div className="flex flex-wrap items-end justify-between gap-4 border-b border-violet-400/15 pb-4">
       <div>
@@ -26,3 +28,5 @@ export default function SectionHeader({ eyebrow, title, desc, right }) {
     </div>
   );
 }
+
+export default memo(SectionHeader);

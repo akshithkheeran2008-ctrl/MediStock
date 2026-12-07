@@ -13,6 +13,10 @@ export function useSupplyState(analysis, addToast, logAudit) {
   const [proposals, setProposals] = useState(analysis.proposals);
 
   const decideProposal = (id, decision) => {
+    // Only the two real decisions are accepted. Anything else (a typo, a
+    // tampered call, an unexpected value) is ignored — it must never
+    // silently become a denial or write an audit entry.
+    if (decision !== 'approve' && decision !== 'deny') return;
     const proposal = proposals.find((p) => p.id === id);
     if (!proposal || proposal.status !== 'PENDING') return;
     // Haptic confirmation on phones (guarded — desktop browsers ignore it).

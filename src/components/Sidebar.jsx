@@ -131,7 +131,7 @@ export default function Sidebar() {
 
       <div className="flex-1 space-y-1 overflow-y-auto px-3 py-4">
         <div
-          className={`px-2 text-[10px] font-mono tracking-[0.2em] text-slate-500 mb-2 ${
+          className={`px-2 text-[10px] font-mono tracking-[0.2em] text-slate-400 mb-2 ${
             sidebarCollapsed ? 'hidden' : 'block'
           }`}
         >

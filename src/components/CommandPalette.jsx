@@ -17,6 +17,7 @@ import {
   Cross
 } from 'lucide-react';
 import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext';
+import { sanitizeInput } from '../utils/sanitize.js';
 
 const ICON_MAP = {
   LayoutDashboard: LayoutDashboard,
@@ -240,8 +241,9 @@ export default function CommandPalette() {
         <input
           ref={inputRef}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => setQuery(sanitizeInput(e.target.value))}
           placeholder="Search modules, medicines, or actions..."
+          aria-label="Search modules, medicines, or actions"
           className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none"
         />
         <kbd className="rounded border border-cyan-400/20 bg-[#070b20] px-1.5 py-0.5 font-mono text-[10px] text-slate-400">

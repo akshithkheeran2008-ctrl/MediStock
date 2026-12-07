@@ -69,7 +69,7 @@ export default function NearestFacilities() {
               </span>
               <span className="min-w-0 flex-1">
                 <span className="block truncate text-sm font-bold text-white">{f.fullName}</span>
-                <span className="block font-mono text-[10px] text-slate-500">{f.type}</span>
+                <span className="block font-mono text-[10px] text-slate-400">{f.type}</span>
               </span>
               {status === 'ready' && typeof f.distanceKm === 'number' && (
                 <span className="shrink-0 font-mono text-xs font-bold text-cyan-300">
