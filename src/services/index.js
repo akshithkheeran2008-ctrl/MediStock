@@ -61,3 +61,5 @@ export {
   travelTimeLabel
 } from './core.js';
 export { compareFacilities, compareMedicine, transferImpact } from './compare.js';
+export { projectedImpact } from './impact.js';
+export { validateStock } from './core.js';

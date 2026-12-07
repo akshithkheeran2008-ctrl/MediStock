@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { BrainCircuit, MapPin, ArrowRight } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
+import { RISK_STYLES } from '../constants/risk.js';
 
 const LEVELS = ['all', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
@@ -10,13 +11,6 @@ const KIND_LABEL = {
   proposal: 'Transfer proposal',
   expiry: 'Expiry risk',
   procurement: 'Procurement risk'
-};
-
-const RISK_STYLES = {
-  CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
-  HIGH: 'bg-orange-500/20 text-orange-300 ring-orange-400/40',
-  MEDIUM: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  LOW: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
 };
 
 export default function Decisions() {
@@ -76,7 +70,7 @@ export default function Decisions() {
                     {d.level}
                   </span>
                 </div>
-                <span className="font-mono text-[10px] text-slate-500">{d.id}</span>
+                <span className="font-mono text-[10px] text-slate-400">{d.id}</span>
               </div>
               <h2 className="text-lg font-bold text-white">{d.title}</h2>
               <p className="text-sm text-slate-300">{d.summary}</p>

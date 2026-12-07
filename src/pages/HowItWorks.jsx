@@ -86,7 +86,7 @@ export default function HowItWorks() {
         ))}
       </div>
 
-      <p className="text-center font-mono text-[10px] leading-relaxed text-slate-500">
+      <p className="text-center font-mono text-[10px] leading-relaxed text-slate-400">
         All data is simulated. Nothing here is live stock, a real order, or a real patient record.
         Predictions are computed by a deterministic rules engine from simulated inventory records.
       </p>

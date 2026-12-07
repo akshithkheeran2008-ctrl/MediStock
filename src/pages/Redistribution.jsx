@@ -5,19 +5,7 @@ import SectionHeader from '../components/SectionHeader.jsx';
 import { haversineKm } from '../services/core.js';
 import { addDays, formatDate, SIM_DATE, travelTimeLabel } from '../services';
 import { shareText, proposalShareText } from '../utils/share.js';
-
-const RISK_STYLES = {
-  CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
-  HIGH: 'bg-orange-500/20 text-orange-300 ring-orange-400/40',
-  MEDIUM: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  LOW: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
-};
-
-const STATUS_STYLES = {
-  PENDING: 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  APPROVED: 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30',
-  DENIED: 'bg-rose-500/20 text-rose-300 ring-rose-400/40'
-};
+import { RISK_STYLES, STATUS_STYLES } from '../constants/risk.js';
 
 export default function Redistribution() {
   const { proposals, decideProposal, facilities, stockouts } = useSupply();
@@ -145,7 +133,7 @@ export default function Redistribution() {
                       </button>
                     </div>
                   ) : (
-                    <span className="font-mono text-[10px] text-slate-500">
+                    <span className="font-mono text-[10px] text-slate-400">
                       Decision recorded in the audit trail
                     </span>
                   )}
@@ -179,7 +167,7 @@ export default function Redistribution() {
                 <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-cyan-300" />
                 <div>
                   <div className="text-sm font-bold text-white">{f.fullName}</div>
-                  <div className="font-mono text-[10px] text-slate-500">{f.type}</div>
+                  <div className="font-mono text-[10px] text-slate-400">{f.type}</div>
                 </div>
               </div>
               <div className="mt-3 space-y-1 font-mono text-xs text-slate-400">

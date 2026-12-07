@@ -4,6 +4,7 @@
  * simulated "today" so every number the platform shows is deterministic and
  * reproducible in headless checks.
  */
+import { facilityById, medicineById } from '../data/index.js';
 
 export const SIM_DATE = '2026-12-07';
 export const SIM_DATE_LABEL = '7 Dec 2026';
@@ -21,8 +22,56 @@ export function riskBand(days) {
 }
 
 export function daysToStockout(stock, avgDaily) {
+  // Defensive: a negative stock record is treated as empty, never as
+  // negative cover. Zero consumption means the stock never runs out.
+  const safeStock = Math.max(0, stock);
   if (avgDaily <= 0) return Infinity;
-  return stock / avgDaily;
+  return safeStock / avgDaily;
+}
+
+/**
+ * Validate raw inventory records before the engine runs. Returns one issue
+ * per problem found (empty list = clean). The engine itself is defensive
+ * (unknown facilities are skipped, bad numbers are clamped), but callers
+ * that load new data should surface these instead of silently accepting them.
+ * @param {import('./types.js').StockRecord[]} stock
+ * @returns {import('./types.js').ValidationIssue[]}
+ */
+export function validateStock(stock) {
+  const issues = [];
+  if (!Array.isArray(stock)) return [{ row: '-', issue: 'Inventory data is not an array.' }];
+  const seen = new Set();
+  for (const s of stock) {
+    const row = `${s.facilityId || '?'} / ${s.medicineId || '?'}`;
+    if (!s.facilityId || !s.medicineId) {
+      issues.push({ row, issue: 'Missing facility or medicine id.' });
+      continue;
+    }
+    const key = `${s.facilityId}|${s.medicineId}`;
+    if (seen.has(key)) issues.push({ row, issue: 'Duplicate facility × medicine record.' });
+    seen.add(key);
+    if (!facilityById(s.facilityId)) issues.push({ row, issue: 'Unknown facility id.' });
+    if (!medicineById(s.medicineId)) issues.push({ row, issue: 'Unknown medicine id.' });
+    if (typeof s.stock !== 'number' || Number.isNaN(s.stock)) {
+      issues.push({ row, issue: 'Stock is not a number.' });
+    } else if (s.stock < 0) {
+      issues.push({ row, issue: `Negative stock (${s.stock}) — treated as 0.` });
+    }
+    if (!Array.isArray(s.history) || s.history.length === 0) {
+      issues.push({ row, issue: 'Empty consumption history — no forecast possible.' });
+    } else if (s.history.some((v) => typeof v !== 'number' || v < 0)) {
+      issues.push({ row, issue: 'Consumption history contains a negative value.' });
+    }
+    if (Array.isArray(s.batches)) {
+      for (const b of s.batches) {
+        if (b.qty < 0) issues.push({ row, issue: `Batch ${b.batchId} has negative qty.` });
+        if (b.expiryDays < 0) {
+          issues.push({ row, issue: `Batch ${b.batchId} has negative expiryDays.` });
+        }
+      }
+    }
+  }
+  return issues;
 }
 
 export function mean(values) {

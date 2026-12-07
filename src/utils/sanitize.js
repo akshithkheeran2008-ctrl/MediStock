@@ -2,18 +2,9 @@
  * @file sanitize.js
  * Security utility for input sanitization, XSS neutralization,
  * HTML escaping, and input validation.
- * Cryptographic hashing and ledger integrity primitives are housed in ./crypto.js.
+ * Cryptographic hashing and ledger integrity live in ./crypto.js and are
+ * imported from there directly — never re-exported through this module.
  */
-
-export {
-  sha256,
-  sha256Async,
-  generateDeterministicHash,
-  computeBlockHash,
-  verifyLedgerIntegrity,
-  computeMerkleRoot,
-  repairLedgerChain
-} from './crypto';
 
 const HTML_ENTITY_MAP = {
   '&': '&amp;',
@@ -117,43 +108,4 @@ export function sanitizeInput(input, maxLength = 500) {
   }
 
   return clean;
-}
-
-/**
- * Validates a citizen smog report before chaining to the ledger.
- * @param {any} report - { location, issue, reporter, urgency }
- * @returns {{ isValid: boolean, errors: string[], sanitized: any }}
- */
-export function validateCitizenReport(report) {
-  const errors = [];
-
-  if (!report || typeof report !== 'object') {
-    return { isValid: false, errors: ['Invalid report payload'], sanitized: null };
-  }
-
-  const location = sanitizeInput(report.location || '', 100);
-  const issue = sanitizeInput(report.issue || '', 300);
-  const reporter = sanitizeInput(report.reporter || '', 80);
-  const urgency = ['Critical', 'High', 'Medium', 'Low'].includes(report.urgency)
-    ? report.urgency
-    : 'Medium';
-
-  if (!location || location.length < 3) {
-    errors.push('Location must be at least 3 characters.');
-  }
-
-  if (!issue || issue.length < 5) {
-    errors.push('Issue description must be at least 5 characters.');
-  }
-
-  return {
-    isValid: errors.length === 0,
-    errors,
-    sanitized: {
-      location,
-      issue,
-      reporter: reporter || 'Anonymous Resident',
-      urgency
-    }
-  };
 }

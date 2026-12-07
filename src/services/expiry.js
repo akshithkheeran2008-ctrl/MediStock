@@ -17,8 +17,11 @@ export function analyseExpiry(stock, stockouts) {
     if (!fac || !med) continue; // every stock row references a known facility + medicine
     for (const b of s.batches) {
       if (b.expiryDays > 30) continue;
-      const projectedConsumption = avgDaily * b.expiryDays;
-      const atRiskQty = Math.max(0, Math.round((b.qty - projectedConsumption) * 100) / 100);
+      // Defensive: a bad record never produces a negative at-risk quantity.
+      const qty = Math.max(0, b.qty);
+      const expiryDays = Math.max(0, b.expiryDays);
+      const projectedConsumption = avgDaily * expiryDays;
+      const atRiskQty = Math.max(0, Math.round((qty - projectedConsumption) * 100) / 100);
       const wastageValue = Math.round(atRiskQty * med.unitCost * 100) / 100;
       // Is there a facility facing a shortage of this same medicine?
       const shortage = stockouts.find(
@@ -34,10 +37,10 @@ export function analyseExpiry(stock, stockouts) {
         reason = `${atRiskQty} units will expire before ${fac.name} can use them, and ${shortage.facilityName} is short of ${med.name} — move the stock instead of wasting it.`;
       } else if (atRiskQty > 0) {
         action = 'Use first (FEFO)';
-        reason = `${atRiskQty} units risk expiry in ${b.expiryDays} days. Dispense this batch first and hold new receipts behind it.`;
+        reason = `${atRiskQty} units risk expiry in ${expiryDays} days. Dispense this batch first and hold new receipts behind it.`;
       } else {
         action = 'No action';
-        reason = `Projected consumption of ${Math.round(projectedConsumption)} units covers the ${b.qty}-unit batch before it expires in ${b.expiryDays} days.`;
+        reason = `Projected consumption of ${Math.round(projectedConsumption)} units covers the ${qty}-unit batch before it expires in ${expiryDays} days.`;
       }
       rows.push({
         facilityId: s.facilityId,
@@ -45,9 +48,9 @@ export function analyseExpiry(stock, stockouts) {
         facilityName: fac.name,
         medicineName: med.name,
         batchId: b.batchId,
-        qty: b.qty,
-        expiryDays: b.expiryDays,
-        expiryDate: addDays(SIM_DATE, b.expiryDays),
+        qty,
+        expiryDays,
+        expiryDate: addDays(SIM_DATE, expiryDays),
         projectedConsumption: Math.round(projectedConsumption * 100) / 100,
         atRiskQty,
         wastageValue,

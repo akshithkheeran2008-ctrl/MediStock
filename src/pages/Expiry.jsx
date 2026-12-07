@@ -2,14 +2,9 @@ import React, { useMemo, useState } from 'react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { inr, formatDate } from '../services';
+import { ACTION_STYLES } from '../constants/risk.js';
 
 const WINDOWS = [7, 14, 30];
-
-const ACTION_STYLES = {
-  Redistribute: 'bg-cyan-400/15 text-cyan-300 ring-cyan-400/30',
-  'Use first (FEFO)': 'bg-amber-500/20 text-amber-300 ring-amber-400/40',
-  'No action': 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
-};
 
 export default function Expiry() {
   const { expiry } = useSupply();
@@ -95,18 +90,18 @@ export default function Expiry() {
           </div>
         ) : (
           <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs">
+            <table className="w-full text-left font-mono text-xs" aria-label="Batches expiring soon">
               <thead>
                 <tr className="border-b border-cyan-400/10 text-slate-400">
-                  <th className="pb-2 font-normal">Batch</th>
-                  <th className="pb-2 font-normal">Medicine</th>
-                  <th className="pb-2 font-normal">Facility</th>
-                  <th className="pb-2 text-right font-normal">Qty</th>
-                  <th className="pb-2 font-normal">Expires</th>
-                  <th className="pb-2 text-right font-normal">Days Left</th>
-                  <th className="pb-2 text-right font-normal">At Risk</th>
-                  <th className="pb-2 text-right font-normal">Wastage</th>
-                  <th className="pb-2 font-normal">Recommended Action</th>
+                  <th scope="col" className="pb-2 font-normal">Batch</th>
+                  <th scope="col" className="pb-2 font-normal">Medicine</th>
+                  <th scope="col" className="pb-2 font-normal">Facility</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Qty</th>
+                  <th scope="col" className="pb-2 font-normal">Expires</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Days Left</th>
+                  <th scope="col" className="pb-2 text-right font-normal">At Risk</th>
+                  <th scope="col" className="pb-2 text-right font-normal">Wastage</th>
+                  <th scope="col" className="pb-2 font-normal">Recommended Action</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-cyan-400/5">

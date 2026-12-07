@@ -1,0 +1,56 @@
+/**
+ * @file impact.js
+ * Projected impact — what changes if every pending transfer proposal is
+ * approved. Every figure is computed from the engine's own rows (stockouts,
+ * expiry, proposals); nothing is estimated from outside the data, and
+ * nothing here claims a real-world outcome. The dashboard labels these
+ * numbers "projected" and "simulated" for exactly that reason.
+ */
+import { transferImpact } from './compare.js';
+
+/**
+ * Project the effect of approving all PENDING transfer proposals.
+ * @param {{ stockouts: import('./types.js').StockoutRow[], expiry: import('./types.js').ExpiryRow[], proposals: import('./types.js').ProposalRow[] }} data
+ * @returns {{ transfers: number, daysCoverGained: number, criticalResolved: number, wastageAvoidedValue: number, wastageAvoidedUnits: number }}
+ */
+export function projectedImpact(data) {
+  const { stockouts, expiry, proposals } = data;
+  const pending = proposals.filter((p) => p.status === 'PENDING');
+  let daysCoverGained = 0;
+  let criticalResolved = 0;
+  let wastageAvoidedValue = 0;
+  let wastageAvoidedUnits = 0;
+
+  for (const proposal of pending) {
+    const impact = transferImpact(data, proposal);
+    if (impact.destination) {
+      daysCoverGained += impact.destination.daysAfter - impact.destination.daysBefore;
+      if (
+        impact.destination.bandBefore === 'CRITICAL' &&
+        impact.destination.bandAfter !== 'CRITICAL'
+      ) {
+        criticalResolved += 1;
+      }
+    }
+    // Wastage avoided: the transferred units come from the source's
+    // earliest-expiring surplus batch. Only the units that would otherwise
+    // have expired before use count as avoided wastage.
+    const batch = expiry.find((e) => e.batchId === proposal.sourceBatchId);
+    const sourceRow = stockouts.find(
+      (r) => r.facilityId === proposal.fromFacilityId && r.medicineId === proposal.medicineId
+    );
+    if (batch && sourceRow && batch.atRiskQty > 0) {
+      const avoidedUnits = Math.min(proposal.qty, batch.atRiskQty);
+      wastageAvoidedUnits += avoidedUnits;
+      wastageAvoidedValue += avoidedUnits * sourceRow.unitCost;
+    }
+  }
+
+  return {
+    transfers: pending.length,
+    daysCoverGained: Math.round(daysCoverGained * 10) / 10,
+    criticalResolved,
+    wastageAvoidedValue: Math.round(wastageAvoidedValue),
+    wastageAvoidedUnits: Math.round(wastageAvoidedUnits * 100) / 100
+  };
+}
