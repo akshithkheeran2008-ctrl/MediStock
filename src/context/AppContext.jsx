@@ -2,6 +2,7 @@ import React, { createContext, useContext, useMemo } from 'react';
 import { useNavigationState } from '../hooks/useNavigationState';
 import { useToastAuditState } from '../hooks/useToastAuditState';
 import { useSupplyState } from '../hooks/useSupplyState';
+import { useInstallPrompt } from '../hooks/useInstallPrompt';
 import { analyseAll } from '../services';
 import { NAV_ITEMS } from '../constants/navigation';
 
@@ -33,6 +34,7 @@ export function AppProvider({ children }) {
   } = useToastAuditState(analysis.auditLog);
   const nav = useNavigationState(NAV_ITEMS);
   const supply = useSupplyState(analysis, addToast, logAudit);
+  const install = useInstallPrompt();
 
   const uiValue = useMemo(
     () => ({
@@ -44,6 +46,7 @@ export function AppProvider({ children }) {
       logAudit,
       verifyLedger,
       simulateTamper,
+      ...install,
       ...nav
     }),
     [
@@ -55,6 +58,7 @@ export function AppProvider({ children }) {
       logAudit,
       verifyLedger,
       simulateTamper,
+      install,
       nav
     ]
   );

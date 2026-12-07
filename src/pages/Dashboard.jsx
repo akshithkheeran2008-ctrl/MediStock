@@ -2,6 +2,9 @@ import React from 'react';
 import { ArrowRight, AlertTriangle, CheckCircle2, Bot, User, Cpu } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
+import TodaysActions from '../components/TodaysActions.jsx';
+import InstallCard from '../components/InstallCard.jsx';
+import NearestFacilities from '../components/NearestFacilities.jsx';
 import { inr, formatDate } from '../services';
 
 const RISK_STYLES = {
@@ -33,6 +36,10 @@ export default function Dashboard() {
           </button>
         }
       />
+
+      {/* Mobile home — a field worker's day, most urgent first (desktop keeps the KPI grid first) */}
+      <TodaysActions />
+      <InstallCard />
 
       <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
         <div className="panel panel-corners p-4 space-y-1">
@@ -103,6 +110,8 @@ export default function Dashboard() {
           </button>
         </div>
       ) : null}
+
+      <NearestFacilities />
 
       <div className="grid gap-4 lg:grid-cols-5">
         <div className="panel space-y-3 p-5 lg:col-span-3">

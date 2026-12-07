@@ -1,6 +1,15 @@
 import React, { useState, useEffect } from 'react';
-import { Search, Bell, ShieldCheck, ChevronDown, AlertTriangle, Clock } from 'lucide-react';
+import {
+  Search,
+  Bell,
+  ShieldCheck,
+  ChevronDown,
+  AlertTriangle,
+  Clock,
+  WifiOff
+} from 'lucide-react';
 import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext';
+import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
 function LiveClock() {
   const [now, setNow] = useState(new Date());
@@ -34,7 +43,8 @@ function NotificationDropdown({ onNavigate }) {
     <div className="relative">
       <button
         onClick={() => setIsOpen(!isOpen)}
-        className="relative grid h-9 w-9 cursor-pointer place-items-center rounded-full border border-cyan-400/10 bg-[#0a0f1e] text-slate-300 transition hover:bg-[#0a0f1e]/80 hover:text-white"
+        aria-label="Critical stockout alerts"
+        className="relative grid h-11 w-11 cursor-pointer place-items-center rounded-full border border-cyan-400/10 bg-[#0a0f1e] text-slate-300 transition hover:bg-[#0a0f1e]/80 hover:text-white"
       >
         <Bell className="h-4 w-4" />
         {criticalCount > 0 && (
@@ -95,13 +105,22 @@ function HeaderTitle() {
 export default function Header() {
   const { setPage, setCommandPaletteOpen, auditLogs } = useUi();
   const { stockouts } = useSupply();
+  const online = useOnlineStatus();
   const criticalCount = stockouts.filter((r) => r.band === 'CRITICAL').length;
 
   return (
-    <header className="sticky top-0 z-40 flex h-16 items-center justify-between gap-3 border-b border-cyan-400/10 bg-[#030712]/80 px-4 backdrop-blur-md md:px-6">
+    <header className="sticky top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-cyan-400/10 bg-[#030712]/80 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-md md:px-6">
       <div className="flex items-center gap-3">
         <img src="./medistock.svg" alt="MediStock" className="h-7 w-7 sm:hidden" />
         <HeaderTitle />
+
+        <button
+          onClick={() => setCommandPaletteOpen(true)}
+          aria-label="Search"
+          className="grid h-11 w-11 cursor-pointer place-items-center rounded-lg border border-cyan-400/10 bg-[#0a0f1e] text-slate-300 transition hover:border-cyan-400/30 hover:text-slate-200 lg:hidden"
+        >
+          <Search className="h-5 w-5" />
+        </button>
 
         <button
           onClick={() => setCommandPaletteOpen(true)}
@@ -115,8 +134,17 @@ export default function Header() {
         </button>
       </div>
 
-      <div className="flex items-center gap-3">
-        <div className="hidden items-center gap-2 rounded-full border border-rose-500/20 bg-rose-500/5 px-3 py-1.5 md:flex">
+      <div className="flex items-center gap-2 md:gap-3">
+        {!online && (
+          <div className="flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 py-1.5">
+            <WifiOff className="h-3.5 w-3.5 text-amber-300" />
+            <span className="font-mono text-[11px] font-bold tracking-wider text-amber-300">
+              OFFLINE — SAVED DATA
+            </span>
+          </div>
+        )}
+
+        <div className="flex items-center gap-2 rounded-full border border-rose-500/20 bg-rose-500/5 px-3 py-1.5">
           <span className="relative flex h-2 w-2">
             <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-rose-400 opacity-75"></span>
             <span className="relative inline-flex h-2 w-2 rounded-full bg-rose-500"></span>

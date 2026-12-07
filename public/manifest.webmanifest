@@ -1,0 +1,46 @@
+{
+  "background_color": "#030712",
+  "categories": ["medical", "productivity"],
+  "description": "MediStock — AI-powered medicine supply intelligence. Predict stockouts, track expiry, redistribute surplus and plan procurement before shortages happen. Simulated data demo.",
+  "display": "standalone",
+  "icons": [
+    { "purpose": "any", "sizes": "192x192", "src": "/icons/icon-192.png", "type": "image/png" },
+    { "purpose": "any", "sizes": "512x512", "src": "/icons/icon-512.png", "type": "image/png" },
+    {
+      "purpose": "maskable",
+      "sizes": "512x512",
+      "src": "/icons/icon-maskable-512.png",
+      "type": "image/png"
+    }
+  ],
+  "id": "/",
+  "name": "MediStock",
+  "orientation": "portrait",
+  "scope": "/",
+  "short_name": "MediStock",
+  "shortcuts": [
+    {
+      "description": "Medicines predicted to run out, ranked by days of cover.",
+      "icons": [{ "sizes": "192x192", "src": "/icons/icon-192.png" }],
+      "name": "Stockout Intelligence",
+      "short_name": "Stockouts",
+      "url": "/#/stockouts"
+    },
+    {
+      "description": "Transfer proposals awaiting an authorised decision.",
+      "icons": [{ "sizes": "192x192", "src": "/icons/icon-192.png" }],
+      "name": "Smart Redistribution",
+      "short_name": "Transfers",
+      "url": "/#/redistribution"
+    },
+    {
+      "description": "Hash-chained log of every engine decision and human action.",
+      "icons": [{ "sizes": "192x192", "src": "/icons/icon-192.png" }],
+      "name": "Audit Trail",
+      "short_name": "Audit",
+      "url": "/#/audit"
+    }
+  ],
+  "start_url": "/",
+  "theme_color": "#030712"
+}

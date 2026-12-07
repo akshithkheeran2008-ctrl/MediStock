@@ -41,12 +41,12 @@ export default function BootScreen({ onDone }) {
             <img
               src="./medistock.svg"
               alt="MediStock"
-              className="relative h-24 w-24"
+              className="relative h-20 w-20 sm:h-24 sm:w-24"
               style={{ filter: 'drop-shadow(0 0 25px rgba(34,211,238,.8))' }}
             />
           </div>
 
-          <h1 className="mt-10 font-display text-5xl font-black tracking-[0.4em] text-white">
+          <h1 className="mt-10 font-display text-4xl font-black tracking-[0.25em] text-white sm:text-5xl sm:tracking-[0.4em]">
             MEDISTOCK
           </h1>
           <p className="mt-2 font-mono text-xs uppercase tracking-[0.3em] text-cyan-300/80">
@@ -55,7 +55,7 @@ export default function BootScreen({ onDone }) {
         </div>
 
         {/* Boot Terminal Box */}
-        <div className="panel panel-corners p-5 font-mono text-xs shadow-glow">
+        <div className="panel panel-corners p-4 font-mono text-[11px] shadow-glow sm:p-5 sm:text-xs">
           <div className="space-y-1.5">
             {BOOT_LOGS.slice(0, step).map((log, idx) => (
               <div
@@ -71,13 +71,13 @@ export default function BootScreen({ onDone }) {
           {!isDone && <span className="mt-2 inline-block h-3 w-2 animate-blink bg-cyan-300"></span>}
 
           {isDone && (
-            <div className="mt-5 flex items-center justify-between border-t border-cyan-400/15 pt-4">
+            <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-cyan-400/15 pt-4">
               <span className="flex items-center gap-2 font-bold tracking-widest text-emerald-300 text-xs">
                 <ShieldCheck className="h-4 w-4" /> ACCESS GRANTED · SYSTEM LIVE
               </span>
               <button
                 onClick={onDone}
-                className="cursor-pointer rounded-lg bg-cyan-400 px-4 py-2 font-sans text-sm font-semibold text-[#030712] shadow-glow transition hover:bg-cyan-300 hover:scale-[1.02] active:scale-[0.98]"
+                className="min-h-[44px] cursor-pointer rounded-lg bg-cyan-400 px-4 py-2 font-sans text-sm font-semibold text-[#030712] shadow-glow transition hover:bg-cyan-300 hover:scale-[1.02] active:scale-[0.98]"
               >
                 Enter Command Center &rarr;
               </button>

@@ -67,7 +67,7 @@ export default function Procurement() {
             No orders are needed — every facility holds enough stock for its lead time plus buffer.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left font-mono text-xs">
               <thead>
                 <tr className="border-b border-cyan-400/10 text-slate-400">
@@ -114,6 +114,67 @@ export default function Procurement() {
                 ))}
               </tbody>
             </table>
+          </div>
+        )}
+        {/* Mobile cards — lead time, arrival date and the late flag up front
+            (desktop keeps the table above). */}
+        {procurement.length > 0 && (
+          <div className="space-y-3 md:hidden">
+            {procurement.map((p) => (
+              <article
+                key={`${p.facilityId}-${p.medicineId}`}
+                className={`panel space-y-2 p-4 ${
+                  p.arrivesAfterStockout ? 'border-rose-400/40' : ''
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold text-white">{p.medicineName}</h3>
+                    <p className="truncate font-mono text-[11px] text-slate-400">
+                      {p.facilityName}
+                    </p>
+                  </div>
+                  {p.arrivesAfterStockout ? (
+                    <span className="inline-flex shrink-0 items-center gap-1 rounded bg-rose-500/20 px-2 py-1 text-[11px] font-bold text-rose-300 ring-1 ring-rose-400/40">
+                      <AlertTriangle className="h-3.5 w-3.5" /> ARRIVES LATE
+                    </span>
+                  ) : (
+                    <span className="inline-flex shrink-0 rounded bg-emerald-400/15 px-2 py-1 text-[11px] font-bold text-emerald-300 ring-1 ring-emerald-400/30">
+                      ON TIME
+                    </span>
+                  )}
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="font-display text-2xl font-bold text-white">Order {p.qty}</span>
+                  <span className="font-mono text-xs text-slate-400">
+                    units · {inr(p.totalCost)} total
+                  </span>
+                </div>
+                <div className="grid grid-cols-3 gap-2 font-mono text-xs">
+                  <div className="rounded-lg bg-white/[0.03] p-2">
+                    <div className="label">Lead Time</div>
+                    <div className="mt-0.5 text-sm font-bold text-white">{p.leadTimeDays} days</div>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.03] p-2">
+                    <div className="label">Stockout</div>
+                    <div className="mt-0.5 text-sm font-bold text-white">
+                      {formatDate(p.stockoutDate)}
+                    </div>
+                  </div>
+                  <div className="rounded-lg bg-white/[0.03] p-2">
+                    <div className="label">Arrival</div>
+                    <div
+                      className={`mt-0.5 text-sm font-bold ${
+                        p.arrivesAfterStockout ? 'text-rose-300' : 'text-white'
+                      }`}
+                    >
+                      {formatDate(p.arrivalDate)}
+                    </div>
+                  </div>
+                </div>
+                <p className="text-sm leading-relaxed text-slate-400">{p.reason}</p>
+              </article>
+            ))}
           </div>
         )}
         <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-cyan-400/10 pt-4 font-mono text-xs">

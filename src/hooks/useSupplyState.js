@@ -15,6 +15,12 @@ export function useSupplyState(analysis, addToast, logAudit) {
   const decideProposal = (id, decision) => {
     const proposal = proposals.find((p) => p.id === id);
     if (!proposal || proposal.status !== 'PENDING') return;
+    // Haptic confirmation on phones (guarded — desktop browsers ignore it).
+    try {
+      if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(10);
+    } catch {
+      /* vibration unavailable — the decision still goes through */
+    }
     const status = decision === 'approve' ? 'APPROVED' : 'DENIED';
     setProposals((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)));
     const action =

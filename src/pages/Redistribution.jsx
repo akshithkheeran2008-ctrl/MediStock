@@ -1,8 +1,10 @@
 import React, { useMemo } from 'react';
-import { ArrowRight, Check, X, MapPin } from 'lucide-react';
-import { useSupply } from '../context/AppContext.jsx';
+import { ArrowRight, Check, X, MapPin, Share2 } from 'lucide-react';
+import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { haversineKm } from '../services/core.js';
+import { addDays, formatDate, SIM_DATE } from '../services';
+import { shareText, proposalShareText } from '../utils/share.js';
 
 const RISK_STYLES = {
   CRITICAL: 'bg-rose-500/20 text-rose-300 ring-rose-400/40',
@@ -17,8 +19,36 @@ const STATUS_STYLES = {
   DENIED: 'bg-rose-500/20 text-rose-300 ring-rose-400/40'
 };
 
+/**
+ * Display-only travel estimate for a rural road trip (40 km/h average).
+ * The engine's matching logic is untouched — this only surfaces the
+ * transport constraint the proposal already carries (distanceKm).
+ */
+export function travelTimeLabel(distanceKm) {
+  const mins = Math.round((distanceKm / 40) * 60);
+  if (mins < 60) return `≈ ${mins} min by road`;
+  const h = Math.floor(mins / 60);
+  const m = mins % 60;
+  return m === 0 ? `≈ ${h} h by road` : `≈ ${h} h ${m} min by road`;
+}
+
 export default function Redistribution() {
   const { proposals, decideProposal, facilities, stockouts } = useSupply();
+  const { addToast } = useUi();
+
+  const handleShare = async (p) => {
+    const travel = travelTimeLabel(p.distanceKm);
+    const expiryDate = formatDate(addDays(SIM_DATE, p.sourceExpiryDays));
+    const text = proposalShareText(p, travel, expiryDate);
+    const result = await shareText({ title: `Transfer ${p.id} — MediStock`, text });
+    if (result === 'shared') {
+      addToast('Proposal shared', `${p.id} was sent from the share sheet.`, 'green');
+    } else if (result === 'copied') {
+      addToast('Proposal copied', `${p.id} summary copied to the clipboard.`, 'green');
+    } else if (result === 'unavailable') {
+      addToast('Sharing unavailable', 'This device cannot share or copy right now.', 'red');
+    }
+  };
 
   const stats = useMemo(() => {
     const pending = proposals.filter((p) => p.status === 'PENDING');
@@ -106,18 +136,25 @@ export default function Redistribution() {
                     </span>
                   </div>
                   {p.status === 'PENDING' ? (
-                    <div className="flex gap-2">
+                    <div className="flex flex-wrap gap-2">
                       <button
                         onClick={() => decideProposal(p.id, 'approve')}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-400 px-3 py-1.5 font-sans text-xs font-bold text-black transition hover:bg-emerald-300"
+                        className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-emerald-400 px-3 py-1.5 font-sans text-xs font-bold text-black transition hover:bg-emerald-300"
                       >
                         <Check className="h-3.5 w-3.5" /> Approve
                       </button>
                       <button
                         onClick={() => decideProposal(p.id, 'deny')}
-                        className="flex cursor-pointer items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 font-sans text-xs font-bold text-white transition hover:bg-rose-400"
+                        className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 font-sans text-xs font-bold text-white transition hover:bg-rose-400"
                       >
                         <X className="h-3.5 w-3.5" /> Deny
+                      </button>
+                      <button
+                        onClick={() => handleShare(p)}
+                        aria-label={`Share transfer proposal ${p.id}`}
+                        className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg border border-cyan-400/30 px-3 py-1.5 font-sans text-xs font-bold text-cyan-300 transition hover:bg-cyan-400/10"
+                      >
+                        <Share2 className="h-3.5 w-3.5" /> Share
                       </button>
                     </div>
                   ) : (
@@ -131,8 +168,9 @@ export default function Redistribution() {
                   <ArrowRight className="h-4 w-4 text-cyan-300" />
                   <span>{p.toFacilityName}</span>
                   <span className="font-mono text-sm font-normal text-slate-400">
-                    · {p.qty} units of {p.medicineName} · {p.distanceKm} km · batch{' '}
-                    {p.sourceBatchId} (expires in {p.sourceExpiryDays}d)
+                    · {p.qty} units of {p.medicineName} · {p.distanceKm} km ·{' '}
+                    {travelTimeLabel(p.distanceKm)} · batch {p.sourceBatchId} (expires{' '}
+                    {formatDate(addDays(SIM_DATE, p.sourceExpiryDays))})
                   </span>
                 </div>
                 <p className="mt-2 text-sm leading-relaxed text-slate-400">{p.reason}</p>

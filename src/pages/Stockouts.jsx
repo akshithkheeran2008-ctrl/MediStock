@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
-import { Search, Filter, TrendingDown, TrendingUp, Minus } from 'lucide-react';
-import { useSupply } from '../context/AppContext.jsx';
+import { Search, Filter, TrendingDown, TrendingUp, Minus, ArrowRight } from 'lucide-react';
+import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { formatDate } from '../services';
 import { sanitizeInput } from '../utils/sanitize.js';
@@ -15,10 +15,21 @@ const RISK_STYLES = {
 };
 
 export default function Stockouts() {
-  const { stockouts } = useSupply();
+  const { stockouts, decisions } = useSupply();
+  const { setPage } = useUi();
   const [filterBand, setFilterBand] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [selected, setSelected] = useState(/** @type {string | null} */ (null));
+
+  // Decision cards keyed by pair — the same why/action the Decisions page
+  // shows, joined here so every critical card explains itself.
+  const decisionByPair = useMemo(() => {
+    const map = new Map();
+    for (const d of decisions) {
+      if (d.kind === 'stockout') map.set(d.id.replace('DEC-STK-', ''), d);
+    }
+    return map;
+  }, [decisions]);
 
   const counts = useMemo(() => {
     const c = { CRITICAL: 0, HIGH: 0, MEDIUM: 0, LOW: 0 };
@@ -120,7 +131,7 @@ export default function Stockouts() {
             No pairs match this filter.
           </div>
         ) : (
-          <div className="overflow-x-auto">
+          <div className="hidden overflow-x-auto md:block">
             <table className="w-full text-left font-mono text-xs">
               <thead>
                 <tr className="border-b border-cyan-400/10 text-slate-400">
@@ -176,6 +187,67 @@ export default function Stockouts() {
           </div>
         )}
       </div>
+
+      {/* Mobile cards — same filtered list, with the why + recommended action
+          on every card (desktop keeps the table above). Tapping a card opens
+          the full explanation + history panel below. */}
+      {filtered.length > 0 && (
+        <div className="space-y-3 md:hidden">
+          {filtered.map((r) => {
+            const decision = decisionByPair.get(`${r.facilityId}-${r.medicineId}`);
+            return (
+              <article
+                key={`${r.facilityId}-${r.medicineId}`}
+                onClick={() => setSelected(`${r.facilityId}-${r.medicineId}`)}
+                className={`panel cursor-pointer space-y-2 p-4 ${
+                  selected === `${r.facilityId}-${r.medicineId}` ? 'border-cyan-400/50' : ''
+                }`}
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <h3 className="truncate text-sm font-bold text-white">{r.medicineName}</h3>
+                    <p className="truncate font-mono text-[11px] text-slate-400">
+                      {r.facilityName} · {r.facilityFullName}
+                    </p>
+                  </div>
+                  <span
+                    className={`shrink-0 rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[r.band] || RISK_STYLES.LOW}`}
+                  >
+                    {r.band}
+                  </span>
+                </div>
+                <div className="flex items-baseline gap-2">
+                  <span className="font-display text-2xl font-bold text-white">
+                    {r.days.toFixed(1)}
+                  </span>
+                  <span className="font-mono text-xs text-slate-400">
+                    days left · {r.stock} units at {r.avgDaily.toFixed(2)}/day · out{' '}
+                    {formatDate(r.stockoutDate)}
+                  </span>
+                </div>
+                <p className="text-sm leading-relaxed text-slate-300">{r.explanation}</p>
+                {decision && (
+                  <p className="text-sm leading-relaxed text-slate-300">
+                    <span className="font-bold text-cyan-300">Recommended action: </span>
+                    {decision.action}
+                  </p>
+                )}
+                {(r.band === 'CRITICAL' || r.band === 'HIGH') && (
+                  <button
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setPage('redistribution');
+                    }}
+                    className="flex min-h-[44px] cursor-pointer items-center gap-1 rounded-lg border border-cyan-400/30 px-3 py-2 font-mono text-xs font-bold text-cyan-300 transition hover:bg-cyan-400/10"
+                  >
+                    Find a transfer <ArrowRight className="h-3.5 w-3.5" />
+                  </button>
+                )}
+              </article>
+            );
+          })}
+        </div>
+      )}
 
       {sel ? (
         <div className="panel panel-corners space-y-4 p-5">

@@ -9,5 +9,14 @@ export const NAV_ITEMS = [
   { id: 'redistribution', label: 'Redistribution', icon: 'ArrowLeftRight', badge: null },
   { id: 'procurement', label: 'Procurement Planning', icon: 'ShoppingCart', badge: null },
   { id: 'decisions', label: 'AI Decision Intelligence', icon: 'BrainCircuit', badge: null },
-  { id: 'audit', label: 'Audit Trail', icon: 'ShieldCheck', badge: null }
+  { id: 'audit', label: 'Audit Trail', icon: 'ShieldCheck', badge: null },
+  // Hidden from the sidebar + tab bar (hideFromNav) but reachable from the
+  // More sheet and by hash — the "How this solves the problem" mapping.
+  {
+    id: 'how',
+    label: 'How This Solves the Problem',
+    icon: 'Lightbulb',
+    badge: null,
+    hideFromNav: true
+  }
 ];

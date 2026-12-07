@@ -7,6 +7,7 @@ import LiveTicker from './components/LiveTicker.jsx';
 import ErrorBoundary from './components/ErrorBoundary.jsx';
 import CommandPalette from './components/CommandPalette.jsx';
 import ToastContainer from './components/ToastContainer.jsx';
+import BottomTabBar from './components/BottomTabBar.jsx';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Stockouts = lazy(() => import('./pages/Stockouts.jsx'));
@@ -15,6 +16,7 @@ const Redistribution = lazy(() => import('./pages/Redistribution.jsx'));
 const Procurement = lazy(() => import('./pages/Procurement.jsx'));
 const Decisions = lazy(() => import('./pages/Decisions.jsx'));
 const AuditTrail = lazy(() => import('./pages/AuditTrail.jsx'));
+const HowItWorks = lazy(() => import('./pages/HowItWorks.jsx'));
 
 const PAGES = {
   dashboard: Dashboard,
@@ -23,7 +25,8 @@ const PAGES = {
   redistribution: Redistribution,
   procurement: Procurement,
   decisions: Decisions,
-  audit: AuditTrail
+  audit: AuditTrail,
+  how: HowItWorks
 };
 
 function PageLoader() {
@@ -75,11 +78,11 @@ export default function App() {
 
       <Sidebar />
 
-      <div className={sidebarCollapsed ? 'pl-20' : 'pl-64'}>
+      <div className={sidebarCollapsed ? 'md:pl-20' : 'md:pl-64'}>
         <Header />
         <LiveTicker />
 
-        <main id="main-content" className="mx-auto max-w-7xl px-4 py-6 md:px-6">
+        <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-6 md:px-6 md:pb-6">
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <ActivePage />
@@ -92,6 +95,9 @@ export default function App() {
           </footer>
         </main>
       </div>
+
+      {/* Mobile bottom tab bar (hidden on desktop, where the Sidebar rules) */}
+      <BottomTabBar />
 
       <CommandPalette />
       <ToastContainer />

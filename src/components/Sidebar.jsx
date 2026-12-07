@@ -123,7 +123,7 @@ export default function Sidebar() {
 
   return (
     <aside
-      className={`fixed inset-y-0 left-0 z-[80] flex shrink-0 flex-col border-r border-cyan-400/10 bg-[#0a0f1e]/95 backdrop-blur-md transition-all duration-300 ${
+      className={`fixed inset-y-0 left-0 z-[80] hidden shrink-0 flex-col border-r border-cyan-400/10 bg-[#0a0f1e]/95 backdrop-blur-md transition-all duration-300 md:flex ${
         sidebarCollapsed ? 'w-20' : 'w-64'
       }`}
     >
@@ -138,7 +138,7 @@ export default function Sidebar() {
           SUPPLY MODULES
         </div>
 
-        {NAV_ITEMS.map((item) => (
+        {NAV_ITEMS.filter((item) => !item.hideFromNav).map((item) => (
           <SidebarNavItem
             key={item.id}
             item={item}
