@@ -80,6 +80,43 @@ function applyEmergencyProcurement(
 }
 
 /**
+ * Apply the per-record scenario mutations to one cloned stock record.
+ * @param {import('./types.js').StockRecord} record
+ * @param {{ demandChangePct: number, demandFactor: number, expiryAdvanceDays: number, stockoutFacilityId: string | null | undefined }} scenario
+ */
+function applyRecordScenario(record, scenario) {
+  const { demandChangePct, demandFactor, expiryAdvanceDays, stockoutFacilityId } = scenario;
+  if (demandChangePct !== 0) {
+    record.history = record.history.map((v) => Math.round(v * demandFactor * 10000) / 10000);
+  }
+  if (expiryAdvanceDays > 0) {
+    for (const batch of record.batches) {
+      batch.expiryDays = Math.max(0, batch.expiryDays - expiryAdvanceDays);
+    }
+  }
+  if (stockoutFacilityId && record.facilityId === stockoutFacilityId) {
+    record.stock = 0;
+    for (const batch of record.batches) batch.qty = 0;
+  }
+}
+
+/**
+ * @param {ReturnType<typeof summarizeAnalysis>} baseline
+ * @param {ReturnType<typeof summarizeAnalysis>} simulated
+ * @returns {Record<string, number>}
+ */
+function summaryDelta(baseline, simulated) {
+  /** @type {Record<string, number>} */
+  const delta = {};
+  for (const key of Object.keys(baseline)) {
+    delta[key] =
+      simulated[/** @type {keyof typeof simulated} */ (key)] -
+      baseline[/** @type {keyof typeof baseline} */ (key)];
+  }
+  return delta;
+}
+
+/**
  * Run a deterministic scenario. Returns baseline and simulated summaries,
  * their deltas, the simulated inventory clone and both full analyses.
  * @param {import('./types.js').StockRecord[]} stock original inventory (never mutated)
@@ -99,18 +136,12 @@ export function runScenario(stock, options = {}) {
 
   const demandFactor = 1 + demandChangePct / 100;
   for (const record of simulatedStock) {
-    if (demandChangePct !== 0) {
-      record.history = record.history.map((v) => Math.round(v * demandFactor * 10000) / 10000);
-    }
-    if (expiryAdvanceDays > 0) {
-      for (const batch of record.batches) {
-        batch.expiryDays = Math.max(0, batch.expiryDays - expiryAdvanceDays);
-      }
-    }
-    if (options.stockoutFacilityId && record.facilityId === options.stockoutFacilityId) {
-      record.stock = 0;
-      for (const batch of record.batches) batch.qty = 0;
-    }
+    applyRecordScenario(record, {
+      demandChangePct,
+      demandFactor,
+      expiryAdvanceDays,
+      stockoutFacilityId: options.stockoutFacilityId
+    });
   }
 
   if (emergencyUnits > 0) {
@@ -141,13 +172,7 @@ export function runScenario(stock, options = {}) {
   const simulatedAnalysis = analyseAll(finalStock, { leadTimeDeltaDays });
   const baseline = summarizeAnalysis(baselineAnalysis);
   const simulated = summarizeAnalysis(simulatedAnalysis);
-  /** @type {Record<string, number>} */
-  const delta = {};
-  for (const key of Object.keys(baseline)) {
-    delta[key] =
-      simulated[/** @type {keyof typeof simulated} */ (key)] -
-      baseline[/** @type {keyof typeof baseline} */ (key)];
-  }
+  const delta = summaryDelta(baseline, simulated);
 
   return {
     baseline,

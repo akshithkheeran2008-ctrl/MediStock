@@ -70,33 +70,61 @@ function padSha256Bytes(bytes) {
 /**
  * @param {number[]} w
  * @param {number} i
- * @param {number[]} hash
+ * @returns {number}
  */
-function computeSha256Round(w, i, hash) {
+function sha256ScheduleWord(w, i) {
   const w15 = w[i - 15] ?? 0;
   const w2 = w[i - 2] ?? 0;
-  const a = hash[0] ?? 0;
-  const e = hash[4] ?? 0;
-  const scheduleWord =
-    i < 16
-      ? (w[i] ?? 0)
-      : Math.trunc(
-          (w[i - 16] ?? 0) +
-            (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
-            (w[i - 7] ?? 0) +
-            (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
-        ) & -1;
-  w[i] = scheduleWord;
+  return i < 16
+    ? (w[i] ?? 0)
+    : Math.trunc(
+        (w[i - 16] ?? 0) +
+          (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
+          (w[i - 7] ?? 0) +
+          (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
+      ) & -1;
+}
 
-  const temp1 =
+/**
+ * @param {number[]} hash
+ * @param {number} i
+ * @param {number} scheduleWord
+ * @returns {number}
+ */
+function sha256Temp1(hash, i, scheduleWord) {
+  const e = hash[4] ?? 0;
+  return (
     (hash[7] ?? 0) +
     (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
     ((e & (hash[5] ?? 0)) ^ (~e & (hash[6] ?? 0))) +
     (SHA256_K[i] ?? 0) +
-    scheduleWord;
-  const temp2 =
+    scheduleWord
+  );
+}
+
+/**
+ * @param {number[]} hash
+ * @returns {number}
+ */
+function sha256Temp2(hash) {
+  const a = hash[0] ?? 0;
+  return (
     (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
-    ((a & (hash[1] ?? 0)) ^ (a & (hash[2] ?? 0)) ^ ((hash[1] ?? 0) & (hash[2] ?? 0)));
+    ((a & (hash[1] ?? 0)) ^ (a & (hash[2] ?? 0)) ^ ((hash[1] ?? 0) & (hash[2] ?? 0)))
+  );
+}
+
+/**
+ * @param {number[]} w
+ * @param {number} i
+ * @param {number[]} hash
+ */
+function computeSha256Round(w, i, hash) {
+  const scheduleWord = sha256ScheduleWord(w, i);
+  w[i] = scheduleWord;
+
+  const temp1 = sha256Temp1(hash, i, scheduleWord);
+  const temp2 = sha256Temp2(hash);
 
   hash.unshift(Math.trunc(temp1 + temp2) & -1);
   hash.length = 8;

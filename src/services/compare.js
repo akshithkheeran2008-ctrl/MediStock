@@ -40,6 +40,20 @@ export function facilitySummary(data, facilityId) {
 }
 
 /**
+ * Which side is worse off for one medicine. A missing side has no stock
+ * record, so it is treated as worse.
+ * @param {import('./types.js').StockoutRow | null} a
+ * @param {import('./types.js').StockoutRow | null} b
+ * @returns {string}
+ */
+function worseSide(a, b) {
+  if (a && b) return a.days < b.days ? 'A' : b.days < a.days ? 'B' : 'tie';
+  if (a) return 'B';
+  if (b) return 'A';
+  return 'tie';
+}
+
+/**
  * Compare two facilities, medicine by medicine: stock, days of cover and
  * risk band at each side, and which side is worse off for that medicine.
  * @param {CompareData} data
@@ -56,11 +70,7 @@ export function compareFacilities(data, facilityAId, facilityBId) {
   for (const med of medicineList(stockouts)) {
     const a = byPair.get(`${facilityAId}-${med.medicineId}`) || null;
     const b = byPair.get(`${facilityBId}-${med.medicineId}`) || null;
-    let worse = 'tie';
-    if (a && b) worse = a.days < b.days ? 'A' : b.days < a.days ? 'B' : 'tie';
-    else if (a)
-      worse = 'B'; // missing side has no stock record — treat as worse
-    else if (b) worse = 'A';
+    const worse = worseSide(a, b);
     rows.push({
       medicineId: med.medicineId,
       medicineName: med.medicineName,

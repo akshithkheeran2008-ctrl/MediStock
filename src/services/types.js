@@ -79,6 +79,10 @@
  * @property {number} safetyStock - z * sigma * sqrt(lead time), whole units
  * @property {number} reorderPoint - lead-time demand + safety stock
  * @property {boolean} belowReorderPoint
+ * @property {number} forecastDaily - Holt forecast demand/day, next 7 days
+ * @property {number} forecastTrendPerDay
+ * @property {number} forecastHoldoutMae - measured last-7-days holdout MAE
+ * @property {number} forecastNaiveMae - naive-mean baseline holdout MAE
  * @property {number} unitCost
  * @property {string} explanation
  */
@@ -145,6 +149,10 @@
  * @property {number} safetyStock
  * @property {number} reorderPoint
  * @property {boolean} belowReorderPoint
+ * @property {number} forecastDaily - Holt forecast demand/day, next 7 days
+ * @property {number} forecastTrendPerDay
+ * @property {number} forecastHoldoutMae - measured last-7-days holdout MAE
+ * @property {number} forecastNaiveMae - naive-mean baseline holdout MAE
  * @property {number} stockoutGapDays - days stocked out before arrival (0 if none)
  * @property {number} daysToStockout
  * @property {RiskBand} band

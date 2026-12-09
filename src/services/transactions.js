@@ -60,15 +60,21 @@ function batchTotal(record) {
 }
 
 /**
- * Validate a proposal against an inventory snapshot without mutating it.
+ * @param {string} code
+ * @param {string} error
+ * @returns {{ ok: false, code: string, error: string }}
+ */
+function bad(code, error) {
+  return { ok: false, code, error };
+}
+
+/**
  * @param {import('./types.js').StockRecord[]} stock
  * @param {import('./types.js').ProposalRow} proposal
- * @param {string[]} [executedIds] proposal ids/signatures already executed
- * @returns {{ ok: true } | { ok: false, code: string, error: string }}
+ * @param {string[]} executedIds
+ * @returns {{ ok: false, code: string, error: string } | null}
  */
-export function validateTransfer(stock, proposal, executedIds = []) {
-  /** @param {string} code @param {string} error */
-  const bad = (code, error) => ({ ok: false, code, error });
+function proposalIdentityError(stock, proposal, executedIds) {
   if (!Array.isArray(stock)) return bad('INVALID_INVENTORY', 'Invalid inventory.');
   if (!proposal || typeof proposal !== 'object')
     return bad('INVALID_PROPOSAL', 'Missing proposal.');
@@ -79,6 +85,14 @@ export function validateTransfer(stock, proposal, executedIds = []) {
   if (executed.has(proposal.id) || executed.has(proposalSignature(proposal))) {
     return bad('DUPLICATE_EXECUTION', `Transfer ${proposal.id} already executed.`);
   }
+  return null;
+}
+
+/**
+ * @param {import('./types.js').ProposalRow} proposal
+ * @returns {{ ok: false, code: string, error: string } | null}
+ */
+function proposalStateError(proposal) {
   if (proposal.status !== 'PENDING') {
     return bad('NOT_PENDING', `Transfer ${proposal.id} is not PENDING.`);
   }
@@ -88,58 +102,81 @@ export function validateTransfer(stock, proposal, executedIds = []) {
   if (proposal.fromFacilityId === proposal.toFacilityId) {
     return bad('SAME_FACILITY', 'Donor and receiver must differ.');
   }
+  return null;
+}
+
+/**
+ * @param {import('./types.js').InventoryBatch} batch
+ * @returns {boolean}
+ */
+function isInvalidBatch(batch) {
+  return (
+    typeof batch.batchId !== 'string' ||
+    !Number.isFinite(batch.qty) ||
+    batch.qty < 0 ||
+    !Number.isFinite(batch.expiryDays) ||
+    batch.expiryDays < 0
+  );
+}
+
+/**
+ * @param {import('./types.js').StockRecord} donor
+ * @param {import('./types.js').ProposalRow} proposal
+ * @returns {{ ok: false, code: string, error: string } | null}
+ */
+function donorStockError(donor, proposal) {
+  if (!Number.isFinite(donor.stock) || donor.stock < proposal.qty) {
+    return bad('INSUFFICIENT_STOCK', `Donor has ${donor.stock} units, needs ${proposal.qty}.`);
+  }
+  const batches = Array.isArray(donor.batches) ? donor.batches : [];
+  if (batches.some(isInvalidBatch)) {
+    return bad('INVALID_BATCH', 'Donor contains an invalid batch.');
+  }
+  if (batchTotal(donor) < proposal.qty) {
+    return bad('INSUFFICIENT_BATCH_STOCK', 'Batch stock insufficient.');
+  }
+  return null;
+}
+
+/**
+ * Validate a proposal against an inventory snapshot without mutating it.
+ * @param {import('./types.js').StockRecord[]} stock
+ * @param {import('./types.js').ProposalRow} proposal
+ * @param {string[]} [executedIds] proposal ids/signatures already executed
+ * @returns {{ ok: true } | { ok: false, code: string, error: string }}
+ */
+export function validateTransfer(stock, proposal, executedIds = []) {
+  const identityError = proposalIdentityError(stock, proposal, executedIds);
+  if (identityError) return identityError;
+  const stateError = proposalStateError(proposal);
+  if (stateError) return stateError;
   /** @param {string} facilityId */
   const find = (facilityId) =>
     stock.find((r) => r.facilityId === facilityId && r.medicineId === proposal.medicineId);
   const donor = find(proposal.fromFacilityId);
   if (!donor) return bad('DONOR_NOT_FOUND', 'Donor record not found.');
   if (!find(proposal.toFacilityId)) return bad('RECEIVER_NOT_FOUND', 'Receiver record not found.');
-  if (!Number.isFinite(donor.stock) || donor.stock < proposal.qty) {
-    return bad('INSUFFICIENT_STOCK', `Donor has ${donor.stock} units, needs ${proposal.qty}.`);
-  }
-  const batches = Array.isArray(donor.batches) ? donor.batches : [];
-  if (
-    batches.some(
-      (b) =>
-        typeof b.batchId !== 'string' ||
-        !Number.isFinite(b.qty) ||
-        b.qty < 0 ||
-        !Number.isFinite(b.expiryDays) ||
-        b.expiryDays < 0
-    )
-  ) {
-    return bad('INVALID_BATCH', 'Donor contains an invalid batch.');
-  }
-  if (batchTotal(donor) < proposal.qty) {
-    return bad('INSUFFICIENT_BATCH_STOCK', 'Batch stock insufficient.');
-  }
-  return { ok: true };
+  return donorStockError(donor, proposal) ?? { ok: true };
 }
 
 /**
- * Execute one approved transfer atomically on a cloned inventory.
- * FEFO: earliest-expiring donor batches move first, preserving each batch's
- * expiry. Receiver batch ids are derived from the source batch + proposal id
- * and de-duplicated, so batch ids stay unique across the dataset.
- * @param {{ stock: import('./types.js').StockRecord[], proposal: import('./types.js').ProposalRow, executedIds?: string[] }} input
- * @returns {import('./types.js').TransferResult}
+ * @param {import('./types.js').StockRecord[]} stock
+ * @returns {Set<string>}
  */
-export function executeTransfer({ stock, proposal, executedIds = [] }) {
-  const validation = validateTransfer(stock, proposal, executedIds);
-  if (!validation.ok) return failure(validation.code, validation.error, stock);
+function existingBatchIdsOf(stock) {
+  return new Set(
+    stock.flatMap((r) => (Array.isArray(r.batches) ? r.batches.map((b) => b.batchId) : []))
+  );
+}
 
-  const next = cloneInventory(stock);
-  const donor = next.find(
-    (r) => r.facilityId === proposal.fromFacilityId && r.medicineId === proposal.medicineId
-  );
-  const receiver = next.find(
-    (r) => r.facilityId === proposal.toFacilityId && r.medicineId === proposal.medicineId
-  );
-  if (!donor || !receiver) return failure('NOT_FOUND', 'Stock record disappeared.', stock);
-
-  const existingBatchIds = new Set(
-    next.flatMap((r) => (Array.isArray(r.batches) ? r.batches.map((b) => b.batchId) : []))
-  );
+/**
+ * @param {import('./types.js').StockRecord} donor
+ * @param {import('./types.js').StockRecord} receiver
+ * @param {import('./types.js').ProposalRow} proposal
+ * @param {Set<string>} existingBatchIds
+ * @returns {{ allocations: import('./types.js').TransferAllocation[], remaining: number }}
+ */
+function allocateFefo(donor, receiver, proposal, existingBatchIds) {
   /** @type {import('./types.js').TransferAllocation[]} */
   const allocations = [];
   let remaining = proposal.qty;
@@ -167,6 +204,55 @@ export function executeTransfer({ stock, proposal, executedIds = [] }) {
     receiver.batches.push({ batchId: receiverBatchId, qty: moved, expiryDays: batch.expiryDays });
     remaining -= moved;
   }
+  return { allocations, remaining };
+}
+
+/**
+ * @param {import('./types.js').StockRecord} donor
+ * @param {import('./types.js').StockRecord} receiver
+ * @param {import('./types.js').StockRecord[]} stock
+ * @returns {import('./types.js').TransferResult | null}
+ */
+function postConditionFailure(donor, receiver, stock) {
+  // Post-conditions: no negative inventory, batch totals still equal stock.
+  for (const record of [donor, receiver]) {
+    if (record.stock < 0 || record.batches.some((b) => b.qty < 0)) {
+      return failure('NEGATIVE_INVENTORY', 'Negative inventory blocked.', stock);
+    }
+    if (batchTotal(record) !== record.stock) {
+      return failure('BATCH_TOTAL_MISMATCH', 'Batch totals mismatch.', stock);
+    }
+  }
+  return null;
+}
+
+/**
+ * Execute one approved transfer atomically on a cloned inventory.
+ * FEFO: earliest-expiring donor batches move first, preserving each batch's
+ * expiry. Receiver batch ids are derived from the source batch + proposal id
+ * and de-duplicated, so batch ids stay unique across the dataset.
+ * @param {{ stock: import('./types.js').StockRecord[], proposal: import('./types.js').ProposalRow, executedIds?: string[] }} input
+ * @returns {import('./types.js').TransferResult}
+ */
+export function executeTransfer({ stock, proposal, executedIds = [] }) {
+  const validation = validateTransfer(stock, proposal, executedIds);
+  if (!validation.ok) return failure(validation.code, validation.error, stock);
+
+  const next = cloneInventory(stock);
+  const donor = next.find(
+    (r) => r.facilityId === proposal.fromFacilityId && r.medicineId === proposal.medicineId
+  );
+  const receiver = next.find(
+    (r) => r.facilityId === proposal.toFacilityId && r.medicineId === proposal.medicineId
+  );
+  if (!donor || !receiver) return failure('NOT_FOUND', 'Stock record disappeared.', stock);
+
+  const { allocations, remaining } = allocateFefo(
+    donor,
+    receiver,
+    proposal,
+    existingBatchIdsOf(next)
+  );
   if (remaining !== 0) {
     return failure(
       'INSUFFICIENT_BATCH_STOCK',
@@ -178,15 +264,8 @@ export function executeTransfer({ stock, proposal, executedIds = [] }) {
   donor.stock -= proposal.qty;
   receiver.stock += proposal.qty;
 
-  // Post-conditions: no negative inventory, batch totals still equal stock.
-  for (const record of [donor, receiver]) {
-    if (record.stock < 0 || record.batches.some((b) => b.qty < 0)) {
-      return failure('NEGATIVE_INVENTORY', 'Negative inventory blocked.', stock);
-    }
-    if (batchTotal(record) !== record.stock) {
-      return failure('BATCH_TOTAL_MISMATCH', 'Batch totals mismatch.', stock);
-    }
-  }
+  const postFailure = postConditionFailure(donor, receiver, stock);
+  if (postFailure) return postFailure;
 
   return {
     ok: true,
