@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { appendEntry, verifyChain } from '../services/audit';
-import { TOAST_AUTO_DISMISS_MS } from '../constants';
+import { appendEntry, verifyChain } from '../services/audit.js';
+import { TOAST_AUTO_DISMISS_MS } from '../constants/index.js';
 
 /**
  * @typedef {object} Toast

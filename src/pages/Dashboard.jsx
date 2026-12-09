@@ -4,7 +4,7 @@ import SectionHeader from '../components/SectionHeader.jsx';
 import TodaysActions from '../components/TodaysActions.jsx';
 import InstallCard from '../components/InstallCard.jsx';
 import NearestFacilities from '../components/NearestFacilities.jsx';
-import { inr, formatDate, projectedImpact } from '../services';
+import { inr, formatDate, projectedImpact } from '../services/index.js';
 import { StatGrid, RiskBadge, Th } from '../components/ui.jsx';
 
 function KpiGrid({ kpis }) {
@@ -12,11 +12,26 @@ function KpiGrid({ kpis }) {
     <StatGrid
       className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"
       items={[
-        ['Predicted Stockouts', kpis.predictedStockouts, 'text-rose-400', 'Critical + high risk pairs'],
+        [
+          'Predicted Stockouts',
+          kpis.predictedStockouts,
+          'text-rose-400',
+          'Critical + high risk pairs'
+        ],
         ['Critical — ≤5 Days', kpis.criticalCount, 'text-rose-400', 'Needs action today'],
         ['Batches Expiring ≤30d', kpis.expiringSoon, 'text-amber-300', 'Across all facilities'],
-        ['Wastage Value at Risk', inr(kpis.wastageValue), 'text-amber-300', 'Stock that may expire unused'],
-        ['Transfers Proposed', kpis.transfersProposed, 'text-cyan-300', 'Awaiting authorised decision'],
+        [
+          'Wastage Value at Risk',
+          inr(kpis.wastageValue),
+          'text-amber-300',
+          'Stock that may expire unused'
+        ],
+        [
+          'Transfers Proposed',
+          kpis.transfersProposed,
+          'text-cyan-300',
+          'Awaiting authorised decision'
+        ],
         [
           'Orders Recommended',
           kpis.procurementNeeded,
@@ -202,23 +217,21 @@ function ExpiringPanel({ expiry, setPage }) {
         </p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {atRisk
-            .slice(0, 6)
-            .map((e) => (
-              <div
-                key={e.batchId}
-                className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3"
-              >
-                <div className="font-mono text-xs font-bold text-amber-200">
-                  {e.medicineName} · {e.facilityName}
-                </div>
-                <div className="mt-1 text-xs text-slate-300">
-                  Batch {e.batchId}: {e.atRiskQty} units ({inr(e.wastageValue)}) expire in{' '}
-                  {e.expiryDays} days.
-                </div>
-                <div className="mt-1 font-mono text-[10px] text-slate-400">Action: {e.action}</div>
+          {atRisk.slice(0, 6).map((e) => (
+            <div
+              key={e.batchId}
+              className="rounded-lg border border-amber-400/20 bg-amber-400/5 p-3"
+            >
+              <div className="font-mono text-xs font-bold text-amber-200">
+                {e.medicineName} · {e.facilityName}
               </div>
-            ))}
+              <div className="mt-1 text-xs text-slate-300">
+                Batch {e.batchId}: {e.atRiskQty} units ({inr(e.wastageValue)}) expire in{' '}
+                {e.expiryDays} days.
+              </div>
+              <div className="mt-1 font-mono text-[10px] text-slate-400">Action: {e.action}</div>
+            </div>
+          ))}
         </div>
       )}
       <div className="mt-4">

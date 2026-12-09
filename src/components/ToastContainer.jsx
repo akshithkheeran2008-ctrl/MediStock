@@ -1,4 +1,4 @@
-import { useUi } from '../context/AppContext';
+import { useUi } from '../context/AppContext.jsx';
 
 const TONE_BORDER_CLASSES = {
   red: 'border-l-rose-500',

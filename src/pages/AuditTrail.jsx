@@ -117,7 +117,12 @@ function AuditStats({ auditLogs, chain, counts }) {
           'text-white',
           chain.intact ? '100% SHA-256 attested · chain intact' : 'Chain broken — see Verify Chain'
         ],
-        ['AI Engine Decisions', counts.agent, 'text-purple-300', 'Predictions, proposals, warnings'],
+        [
+          'AI Engine Decisions',
+          counts.agent,
+          'text-purple-300',
+          'Predictions, proposals, warnings'
+        ],
         ['Human Actions', counts.human, 'text-cyan-300', 'Approvals & denials by pharmacists'],
         ['System Events', counts.system, 'text-emerald-400', 'Engine start & data loads']
       ]}

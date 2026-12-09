@@ -1,4 +1,3 @@
-import React from 'react';
 import { Search } from 'lucide-react';
 import { RISK_STYLES } from '../constants/risk.js';
 
@@ -14,7 +13,7 @@ import { RISK_STYLES } from '../constants/risk.js';
  * Grid of stat cards. Items are [label, value, valueToneClass, sublabel].
  * With `bare`, cards drop the panel chrome (dashboard impact strip).
  * @param {object} props
- * @param {Array<[string, React.ReactNode, string, React.ReactNode]>} props.items
+ * @param {Array<[string, import('react').ReactNode, string, import('react').ReactNode]>} props.items
  * @param {string} [props.className] grid classes
  * @param {boolean} [props.bare]
  */
@@ -40,7 +39,7 @@ export function StatGrid({ items, className = 'grid grid-cols-2 gap-4 lg:grid-co
  * @param {object} props
  * @param {string} props.tone
  * @param {string} [props.className] extra classes (e.g. shrink-0)
- * @param {React.ReactNode} props.children
+ * @param {import('react').ReactNode} props.children
  */
 export function Badge({ tone, className, children }) {
   return (
@@ -70,7 +69,7 @@ export function RiskBadge({ band, className }) {
  * @param {object} props
  * @param {boolean} [props.right]
  * @param {string} [props.className] replaces the default padding classes
- * @param {React.ReactNode} props.children
+ * @param {import('react').ReactNode} props.children
  */
 export function Th({ right, className, children }) {
   return (
@@ -80,7 +79,7 @@ export function Th({ right, className, children }) {
   );
 }
 
-/** @param {{ children: React.ReactNode }} props */
+/** @param {{ children: import('react').ReactNode }} props */
 export function EmptyPanel({ children }) {
   return (
     <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">

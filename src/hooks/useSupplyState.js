@@ -1,10 +1,11 @@
 /// <reference types="vite/client" />
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { FACILITIES, MEDICINES, STOCK } from '../data/inventory';
+import { FACILITIES, MEDICINES, STOCK } from '../data/inventory.js';
 import { validateTransferDecision } from '../security/validators.js';
 import { decideTransfer, fetchInventory, fetchTransfers, healthCheck } from '../services/api.js';
 import { analyseAll } from '../services/index.js';
 import { buildDecisions } from '../services/decisions.js';
+import { pendingProposals } from '../services/redistribution.js';
 import { executeTransfer, proposalSignature } from '../services/transactions.js';
 
 // Build-time flag: when unset (default demo mode) no backend call is made.
@@ -23,7 +24,7 @@ const API_URL = import.meta.env.VITE_API_URL;
  * @property {(proposals: import('../services/types.js').ProposalRow[]) => void} setProposals
  * @property {(ids: string[]) => void} setExecutedIds
  * @property {{ current: number }} nextProposalNumber
- * @property {{ current: Set<any> }} pendingApiIds
+ * @property {{ current: Set<string> }} pendingApiIds
  * @property {(status: string) => void} setBackendStatus
  * @property {(title: string, body: string, tone?: string) => void} addToast
  * @property {(actor: string, action: string, target: string, type?: string) => void} logAudit
@@ -84,6 +85,16 @@ function mergeProposals(decided, recalculated, nextProposalNumber) {
 }
 
 /**
+ * Proposals already decided (approved/denied), retained for audit
+ * visibility while pending proposals are recalculated around them.
+ * @param {import('../services/types.js').ProposalRow[]} proposals
+ * @returns {import('../services/types.js').ProposalRow[]}
+ */
+function decidedProposals(proposals) {
+  return proposals.filter((proposal) => proposal.status !== 'PENDING');
+}
+
+/**
  * Apply a validated decision to local state (the demo-mode path, and the
  * fallback / UI sync when a backend is configured).
  * @param {string} id
@@ -103,7 +114,7 @@ function applyDecision(ctx, id, safeDecision, proposal) {
 
   if (safeDecision === 'deny') {
     const denied = { ...proposal, status: /** @type {'DENIED'} */ ('DENIED') };
-    const decided = [...proposals.filter((p) => p.status !== 'PENDING'), denied];
+    const decided = [...decidedProposals(proposals), denied];
     setProposals(mergeProposals(decided, live.proposals, nextProposalNumber));
     logAudit(
       'Pharmacist (Authorised)',
@@ -120,7 +131,7 @@ function applyDecision(ctx, id, safeDecision, proposal) {
     addToast('Transfer could not be executed', result.error ?? 'Validation failed.', 'red');
     return;
   }
-  const decided = [...proposals.filter((p) => p.status !== 'PENDING'), result.proposal];
+  const decided = [...decidedProposals(proposals), result.proposal];
   const recalculated = analyseAll(result.stock);
   setInventory(result.stock);
   setExecutedIds(result.executedIds ?? executedIds);
@@ -185,7 +196,7 @@ export function useSupplyState(analysis, addToast, logAudit) {
   const [executedIds, setExecutedIds] = useState(/** @type {string[]} */ ([]));
   const { backendStatus, setBackendStatus } = useBackendStatus();
   const nextProposalNumber = useRef(101);
-  const pendingApiIds = useRef(new Set());
+  const pendingApiIds = useRef(/** @type {Set<string>} */ (new Set()));
 
   const live = useMemo(() => analyseAll(inventory), [inventory]);
   const decisions = useMemo(
@@ -193,7 +204,7 @@ export function useSupplyState(analysis, addToast, logAudit) {
       buildDecisions({
         stockouts: live.stockouts,
         expiry: live.expiry,
-        proposals: proposals.filter((p) => p.status === 'PENDING'),
+        proposals: pendingProposals(proposals),
         procurement: live.procurement
       }),
     [live, proposals]
@@ -201,7 +212,7 @@ export function useSupplyState(analysis, addToast, logAudit) {
   const kpis = useMemo(
     () => ({
       ...live.kpis,
-      transfersProposed: proposals.filter((p) => p.status === 'PENDING').length
+      transfersProposed: pendingProposals(proposals).length
     }),
     [live, proposals]
   );

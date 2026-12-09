@@ -1,19 +1,19 @@
-import React, { createContext, useContext, useMemo } from 'react';
-import { useNavigationState } from '../hooks/useNavigationState';
-import { useToastAuditState } from '../hooks/useToastAuditState';
-import { useSupplyState } from '../hooks/useSupplyState';
-import { useInstallPrompt } from '../hooks/useInstallPrompt';
-import { analyseAll } from '../services';
-import { NAV_ITEMS } from '../constants/navigation';
+import { createContext, useContext, useMemo } from 'react';
+import { useNavigationState } from '../hooks/useNavigationState.js';
+import { useToastAuditState } from '../hooks/useToastAuditState.js';
+import { useSupplyState } from '../hooks/useSupplyState.js';
+import { useInstallPrompt } from '../hooks/useInstallPrompt.js';
+import { analyseAll } from '../services/index.js';
+import { NAV_ITEMS } from '../constants/navigation.js';
 
-export { NAV_ITEMS } from '../constants/navigation';
+export { NAV_ITEMS } from '../constants/navigation.js';
 
 /** @typedef {ReturnType<typeof useToastAuditState> & ReturnType<typeof useNavigationState> & ReturnType<typeof useInstallPrompt>} UiContextValue */
 /** @typedef {ReturnType<typeof useSupplyState>} SupplyContextValue */
 
-/** @type {React.Context<UiContextValue | null>} */
+/** @type {import('react').Context<UiContextValue | null>} */
 export const UiContext = createContext(/** @type {UiContextValue | null} */ (null));
-/** @type {React.Context<SupplyContextValue | null>} */
+/** @type {import('react').Context<SupplyContextValue | null>} */
 export const SupplyContext = createContext(/** @type {SupplyContextValue | null} */ (null));
 
 /**
@@ -21,7 +21,7 @@ export const SupplyContext = createContext(/** @type {SupplyContextValue | null}
  * Composes domain-specific contexts to prevent cross-cutting render churn.
  * The engine runs once on load; every number in the app derives from it.
  * @param {object} props
- * @param {React.ReactNode} props.children
+ * @param {import('react').ReactNode} props.children
  */
 export function AppProvider({ children }) {
   const analysis = useMemo(() => analyseAll(), []);

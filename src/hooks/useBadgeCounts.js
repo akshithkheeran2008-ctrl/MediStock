@@ -1,4 +1,5 @@
-import { useSupply } from '../context/AppContext';
+import { useSupply } from '../context/AppContext.jsx';
+import { pendingProposals } from '../services/redistribution.js';
 
 /**
  * Live navigation badge counts, shared by the desktop Sidebar and the
@@ -10,6 +11,6 @@ export function useBadgeCounts() {
   return {
     stockouts: stockouts.filter((r) => r.band === 'CRITICAL').length,
     expiry: expiry.length,
-    redistribution: proposals.filter((p) => p.status === 'PENDING').length
+    redistribution: pendingProposals(proposals).length
   };
 }

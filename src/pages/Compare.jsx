@@ -11,7 +11,7 @@ import {
   addDays,
   SIM_DATE,
   inr
-} from '../services';
+} from '../services/index.js';
 import { RiskBadge as BandBadge, Th } from '../components/ui.jsx';
 
 const MODES = [
@@ -156,18 +156,8 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row">
-        <Select
-          label="Facility A"
-          value={facilityA}
-          onChange={onA}
-          options={options}
-        />
-        <Select
-          label="Facility B"
-          value={facilityB}
-          onChange={onB}
-          options={options}
-        />
+        <Select label="Facility A" value={facilityA} onChange={onA} options={options} />
+        <Select label="Facility B" value={facilityB} onChange={onB} options={options} />
       </div>
       {facilityA === facilityB && (
         <div className="panel p-4 text-sm text-amber-300">

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { AlertTriangle, Hourglass, ArrowLeftRight, ShoppingCart, ChevronRight } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
-import { formatDate, SIM_DATE_LABEL } from '../services';
+import { formatDate, SIM_DATE_LABEL } from '../services/index.js';
 
 /**
  * Mobile home — "Today's actions" (visible below md only).

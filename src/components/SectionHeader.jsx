@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import { memo } from 'react';
 
 /**
  * Memoized: props are strings (and an optional node), so a parent re-render
@@ -7,7 +7,7 @@ import React, { memo } from 'react';
  * @param {string} [props.eyebrow]
  * @param {string} props.title
  * @param {string} [props.desc]
- * @param {React.ReactNode} [props.right]
+ * @param {import('react').ReactNode} [props.right]
  */
 function SectionHeader({ eyebrow, title, desc, right }) {
   return (

@@ -1,6 +1,6 @@
 import { ChevronsLeft, ChevronsRight, Cross, Pill, Calendar } from 'lucide-react';
-import { useUi, NAV_ITEMS } from '../context/AppContext';
-import { SIM_DATE_LABEL } from '../services';
+import { useUi, NAV_ITEMS } from '../context/AppContext.jsx';
+import { SIM_DATE_LABEL } from '../services/index.js';
 import { NAV_ICONS, FALLBACK_NAV_ICON } from './navIcons.js';
 import { useBadgeCounts } from '../hooks/useBadgeCounts.js';
 
@@ -64,7 +64,7 @@ function SidebarNavItem({ item, isCollapsed, isActive, badgeCount = 0 }) {
     </button>
   );
 }
-/** @type {Array<[any, string]>} */
+/** @type {Array<[import('./navIcons.js').IconComponent, string]>} */
 const ENGINE_ROWS = [
   [Cross, '6 facilities · 15 medicines'],
   [Pill, '81 stock lines · simulated'],
