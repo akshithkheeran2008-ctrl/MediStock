@@ -35,6 +35,12 @@
 - **Decision validation.** `decideProposal` accepts only `'approve'` /
   `'deny'`; any other value is ignored with no state change and no audit
   entry. A proposal can only be decided once (PENDING only).
+- **Atomic simulated transfer execution.** Approval validates proposal,
+  status, quantity, donor stock and batch totals before moving stock on a
+  cloned inventory (FEFO, expiry preserved, unique receiver batch ids).
+  Duplicate execution and negative inventory are blocked; failures leave
+  inventory unchanged. This protects demo-state integrity only — it is not
+  a server transaction.
 - **Defensive engine arithmetic.** Invalid stock/consumption values are
   clamped or ignored at calculation boundaries so NaN and Infinity do not
   poison forecasts, dates, or KPIs. The deterministic seed snapshot is frozen
@@ -73,6 +79,12 @@
 - A Vite advisory (GHSA-qppr-rxr4-jjq2, dev-server `server.fs.allow`
   bypass) affects only `vite 8.4.0-beta.1`; this project runs stable `8.4.1`
   and does not apply.
+
+Backend-ready contracts (env validation, RBAC permission matrix, repository
+interface) exist in `src/backend/contracts.js` with tests, and the design is
+documented in `docs/production-readiness.md`. They are deliberately **not
+wired into demo mode** and provide no authentication or authorization in
+this build.
 
 ## If you deploy this beyond a demo
 

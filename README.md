@@ -36,6 +36,8 @@ may expire before being consumed. A transfer proposal is generated automatically
 | `/compare`        | Compare — two facilities side by side, one medicine across all facilities, and before/after transfer impact  |
 | `/procurement`    | Procurement Planning — reorder quantities, costs, stockout date vs arrival date                              |
 | `/decisions`      | AI Decision Intelligence — explainable cards: why, affected facilities, recommended action                   |
+| `/simulation`     | Scenario Simulation — deterministic what-if demand, delay, expiry, stockout, emergency and redistribution    |
+| `/network`        | Supply Network — accessible facility nodes, transfer routes, risk status and detail panel                    |
 | `/audit`          | Audit Trail — hash-chained decision log with Verify Chain and CSV export                                     |
 
 ## How the engine works (deterministic, rules-based)
@@ -65,9 +67,25 @@ npm run test:coverage # tests with the measured coverage ratchet
 npm run benchmark    # deterministic engine timing diagnostic
 ```
 
-State lives in memory: proposals start PENDING and an authorised Approve/Deny
-updates the proposal and appends a hash-chained audit entry. Simulated date is
-7 Dec 2026, so expiry and stockout dates are reproducible.
+State lives in memory: proposals start PENDING. Approving a proposal executes
+it through the atomic inventory transaction engine — donor/receiver stock and
+FEFO batches actually move in the simulated demo state, duplicate execution is
+blocked, and stockout/expiry/redistribution/procurement intelligence
+recalculates. Denying moves no stock. Every decision appends a hash-chained
+audit entry. Scenario Simulation runs on a deep clone and never mutates the
+original simulated dataset. Simulated date is 7 Dec 2026, so expiry and
+stockout dates are reproducible.
+
+```bash
+npm run test:e2e     # Playwright real-browser tests (install Chromium first)
+```
+
+GitHub Actions CI (`.github/workflows/ci.yml`) runs lint, type checking,
+engine checks, unit/integration tests with the coverage gate, production
+build, bundle budget, and Playwright Chromium E2E. Production backend design
+(authentication, RBAC, persistence, transaction-safe updates) is documented
+separately in [docs/production-readiness.md](docs/production-readiness.md) and
+is **not** implemented in this demo.
 
 The domain layer uses strict JSDoc contracts checked by TypeScript, centralized
 policy/input bounds, structured boundary validation, and indexed engine
