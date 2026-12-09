@@ -74,6 +74,94 @@ function SummaryCard({ name, fullName, summary }) {
   );
 }
 
+function SideCell({ side }) {
+  return (
+    <td className="px-4 py-3">
+      {side ? (
+        <span className="flex flex-wrap items-center gap-2">
+          <span className="text-slate-200">
+            {side.stock} units · {side.days.toFixed(1)} days
+          </span>
+          <BandBadge band={side.band} />
+        </span>
+      ) : (
+        <span className="text-slate-400">Not stocked</span>
+      )}
+    </td>
+  );
+}
+
+function FacilityComparisonTable({ rows, nameA, nameB }) {
+  return (
+    <div className="panel panel-corners overflow-x-auto">
+      <table
+        className="w-full min-w-[640px] text-left text-sm"
+        aria-label="Facility comparison by medicine"
+      >
+        <thead>
+          <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
+            <th scope="col" className="px-4 py-3">
+              Medicine
+            </th>
+            <th scope="col" className="px-4 py-3">
+              {nameA} — stock / days
+            </th>
+            <th scope="col" className="px-4 py-3">
+              {nameB} — stock / days
+            </th>
+            <th scope="col" className="px-4 py-3">
+              Worse off
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.medicineId} className="border-b border-white/[0.04]">
+              <td className="px-4 py-3">
+                <div className="font-bold text-white">{r.medicineName}</div>
+                <div className="text-[11px] text-slate-400">{r.category}</div>
+              </td>
+              <SideCell side={r.a} />
+              <SideCell side={r.b} />
+              <td className="px-4 py-3 font-bold text-white">
+                {r.worse === 'tie' ? 'Even' : r.worse === 'A' ? nameA : nameB}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+function ImpactCard({ label, side, afterClassName, children }) {
+  return (
+    <div className="panel panel-corners p-4">
+      <div className="label">
+        {label} — {side.facilityName}
+      </div>
+      <div className="mt-3 flex items-center gap-3">
+        <div className="flex-1 text-center">
+          <div className="label">Before</div>
+          <div className="font-display text-2xl font-bold text-white">
+            {side.daysBefore.toFixed(1)} days
+          </div>
+          <BandBadge band={side.bandBefore} />
+        </div>
+        <ArrowRight className="h-5 w-5 shrink-0 text-cyan-300" />
+        <div className="flex-1 text-center">
+          <div className="label">After transfer</div>
+          <div className={`font-display text-2xl font-bold ${afterClassName}`}>
+            {side.daysAfter.toFixed(1)} days
+          </div>
+          <BandBadge band={side.bandAfter} />
+        </div>
+      </div>
+      <p className="mt-3 text-xs text-slate-400">{children}</p>
+    </div>
+  );
+}
+
 function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
   const comp = useMemo(
     () => compareFacilities(data, facilityA, facilityB),
@@ -122,59 +210,11 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
               summary={comp.b}
             />
           </div>
-          <div className="panel panel-corners overflow-x-auto">
-            <table className="w-full min-w-[640px] text-left text-sm" aria-label="Facility comparison by medicine">
-              <thead>
-                <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-                  <th scope="col" className="px-4 py-3">Medicine</th>
-                  <th scope="col" className="px-4 py-3">{facilityName(facilityA)} — stock / days</th>
-                  <th scope="col" className="px-4 py-3">{facilityName(facilityB)} — stock / days</th>
-                  <th scope="col" className="px-4 py-3">Worse off</th>
-                </tr>
-              </thead>
-              <tbody>
-                {comp.rows.map((r) => (
-                  <tr key={r.medicineId} className="border-b border-white/[0.04]">
-                    <td className="px-4 py-3">
-                      <div className="font-bold text-white">{r.medicineName}</div>
-                      <div className="text-[11px] text-slate-400">{r.category}</div>
-                    </td>
-                    <td className="px-4 py-3">
-                      {r.a ? (
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-slate-200">
-                            {r.a.stock} units · {r.a.days.toFixed(1)} days
-                          </span>
-                          <BandBadge band={r.a.band} />
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">Not stocked</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3">
-                      {r.b ? (
-                        <span className="flex flex-wrap items-center gap-2">
-                          <span className="text-slate-200">
-                            {r.b.stock} units · {r.b.days.toFixed(1)} days
-                          </span>
-                          <BandBadge band={r.b.band} />
-                        </span>
-                      ) : (
-                        <span className="text-slate-400">Not stocked</span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3 font-bold text-white">
-                      {r.worse === 'tie'
-                        ? 'Even'
-                        : r.worse === 'A'
-                          ? facilityName(facilityA)
-                          : facilityName(facilityB)}
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+          <FacilityComparisonTable
+            rows={comp.rows}
+            nameA={facilityName(facilityA)}
+            nameB={facilityName(facilityB)}
+          />
         </>
       )}
     </div>
@@ -194,15 +234,30 @@ function MedicineMode({ data, medicines, medicineId, onMedicine }) {
         />
       </div>
       <div className="panel panel-corners overflow-x-auto">
-        <table className="w-full min-w-[680px] text-left text-sm" aria-label="Medicine stock across facilities">
+        <table
+          className="w-full min-w-[680px] text-left text-sm"
+          aria-label="Medicine stock across facilities"
+        >
           <thead>
             <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              <th scope="col" className="px-4 py-3">Facility</th>
-              <th scope="col" className="px-4 py-3">Stock</th>
-              <th scope="col" className="px-4 py-3">Daily use</th>
-              <th scope="col" className="px-4 py-3">Days left</th>
-              <th scope="col" className="px-4 py-3">Risk</th>
-              <th scope="col" className="px-4 py-3">Expiry risk</th>
+              <th scope="col" className="px-4 py-3">
+                Facility
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Stock
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Daily use
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Days left
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Risk
+              </th>
+              <th scope="col" className="px-4 py-3">
+                Expiry risk
+              </th>
             </tr>
           </thead>
           <tbody>
@@ -272,54 +327,18 @@ function TransferMode({ data, pending, proposalId, onProposal, onReview }) {
             {selected.reason}
           </div>
           <div className="grid gap-4 md:grid-cols-2">
-            <div className="panel panel-corners p-4">
-              <div className="label">Destination — {impact.destination.facilityName}</div>
-              <div className="mt-3 flex items-center gap-3">
-                <div className="flex-1 text-center">
-                  <div className="label">Before</div>
-                  <div className="font-display text-2xl font-bold text-white">
-                    {impact.destination.daysBefore.toFixed(1)} days
-                  </div>
-                  <BandBadge band={impact.destination.bandBefore} />
-                </div>
-                <ArrowRight className="h-5 w-5 shrink-0 text-cyan-300" />
-                <div className="flex-1 text-center">
-                  <div className="label">After transfer</div>
-                  <div className="font-display text-2xl font-bold text-emerald-300">
-                    {impact.destination.daysAfter.toFixed(1)} days
-                  </div>
-                  <BandBadge band={impact.destination.bandAfter} />
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-slate-400">
-                Receives {impact.qty} units of {impact.medicineName}; cover rises by{' '}
-                {(impact.destination.daysAfter - impact.destination.daysBefore).toFixed(1)} days.
-              </p>
-            </div>
-            <div className="panel panel-corners p-4">
-              <div className="label">Source — {impact.source.facilityName}</div>
-              <div className="mt-3 flex items-center gap-3">
-                <div className="flex-1 text-center">
-                  <div className="label">Before</div>
-                  <div className="font-display text-2xl font-bold text-white">
-                    {impact.source.daysBefore.toFixed(1)} days
-                  </div>
-                  <BandBadge band={impact.source.bandBefore} />
-                </div>
-                <ArrowRight className="h-5 w-5 shrink-0 text-cyan-300" />
-                <div className="flex-1 text-center">
-                  <div className="label">After transfer</div>
-                  <div className="font-display text-2xl font-bold text-white">
-                    {impact.source.daysAfter.toFixed(1)} days
-                  </div>
-                  <BandBadge band={impact.source.bandAfter} />
-                </div>
-              </div>
-              <p className="mt-3 text-xs text-slate-400">
-                Surplus above its 30-day buffer: {impact.source.surplusBefore} units before,{' '}
-                {impact.source.surplusAfter} units after. It stays safe.
-              </p>
-            </div>
+            <ImpactCard
+              label="Destination"
+              side={impact.destination}
+              afterClassName="text-emerald-300"
+            >
+              Receives {impact.qty} units of {impact.medicineName}; cover rises by{' '}
+              {(impact.destination.daysAfter - impact.destination.daysBefore).toFixed(1)} days.
+            </ImpactCard>
+            <ImpactCard label="Source" side={impact.source} afterClassName="text-white">
+              Surplus above its 30-day buffer: {impact.source.surplusBefore} units before,{' '}
+              {impact.source.surplusAfter} units after. It stays safe.
+            </ImpactCard>
           </div>
           <div className="panel panel-corners p-4">
             <div className="label">Transport &amp; expiry</div>
@@ -365,12 +384,11 @@ export default function Compare() {
         title="Compare Facilities, Medicines and Transfers"
         desc="GitHub-style comparison for supply data. Pick two facilities, one medicine across every facility, or a transfer proposal — and see the before-and-after side by side. Every number comes from the same engine as the other pages."
       />
-      <div className="flex flex-wrap gap-2" role="tablist" aria-label="Compare modes">
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Compare modes">
         {MODES.map((m) => (
           <button
             key={m.id}
-            role="tab"
-            aria-selected={mode === m.id}
+            aria-pressed={mode === m.id}
             onClick={() => setMode(m.id)}
             className={`min-h-[44px] cursor-pointer rounded-lg px-4 py-2 font-display text-sm font-bold transition ${
               mode === m.id

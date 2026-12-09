@@ -15,6 +15,7 @@ import {
   RISK_BANDS
 } from './core.js';
 import { ENGINE_POLICY } from '../constants/policy.js';
+import { forecastDemand } from './forecast.js';
 import { facilityById, medicineById } from '../data/index.js';
 
 /**
@@ -40,6 +41,7 @@ export function analyseStockouts(stock) {
     const demandStdDev = stdDev(history);
     const safetyStock = safetyStockUnits(history, med.leadTimeDays);
     const reorderPoint = Math.ceil(avgDaily * med.leadTimeDays + safetyStock);
+    const fc = forecastDemand(history);
     const explanation =
       `${fac.name} consumes ${avgDaily.toFixed(2)} units/day of ${med.name}. ` +
       `Current stock is ${s.stock} units, so it lasts ${days.toFixed(1)} days — ` +
@@ -50,7 +52,8 @@ export function analyseStockouts(stock) {
           ? `Cover is under ${RISK_BANDS.HIGH} days; transfer or order now.`
           : band === 'MEDIUM'
             ? `Cover is under ${RISK_BANDS.MEDIUM} days; plan replenishment within the week.`
-            : `Cover is comfortable at more than ${RISK_BANDS.MEDIUM} days.`);
+            : `Cover is comfortable at more than ${RISK_BANDS.MEDIUM} days.`) +
+      ` Holt forecast ${fc.forecastDaily.toFixed(2)}/day (holdout MAE ${fc.holdoutMae.toFixed(2)} vs naive ${fc.naiveMae.toFixed(2)}).`;
     rows.push({
       facilityId: s.facilityId,
       medicineId: s.medicineId,
@@ -70,6 +73,10 @@ export function analyseStockouts(stock) {
       safetyStock,
       reorderPoint,
       belowReorderPoint: s.stock <= reorderPoint,
+      forecastDaily: fc.forecastDaily,
+      forecastTrendPerDay: fc.trendPerDay,
+      forecastHoldoutMae: fc.holdoutMae,
+      forecastNaiveMae: fc.naiveMae,
       unitCost: med.unitCost,
       explanation
     });
