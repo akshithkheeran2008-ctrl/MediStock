@@ -32,9 +32,7 @@ export default function BootScreen({ onDone }) {
         <div className="mb-8 flex flex-col items-center text-center">
           <div className="relative">
             <div className="absolute inset-0 -m-8 rounded-full border border-violet-400/25"></div>
-            <div
-              className="boot-sweep-bg absolute inset-0 -m-8 animate-sweep rounded-full"
-            ></div>
+            <div className="boot-sweep-bg absolute inset-0 -m-8 animate-sweep rounded-full"></div>
             <img
               src="./medistock.svg"
               alt="MediStock"

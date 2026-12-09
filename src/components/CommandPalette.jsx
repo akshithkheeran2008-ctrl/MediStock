@@ -8,7 +8,7 @@ import {
   ShieldAlert,
   Cross
 } from 'lucide-react';
-import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext';
+import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext.jsx';
 import { validateSearchQuery } from '../security/validators.js';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility.js';
 import { NAV_ICONS, FALLBACK_NAV_ICON } from './navIcons.js';
@@ -56,7 +56,7 @@ function Modal({ children }) {
 function QuickActionsSection({ setCommandPaletteOpen }) {
   const { verifyLedger, simulateTamper, setPage } = useUi();
 
-  /** @type {Array<[any, string, string, string, () => void]>} */
+  /** @type {Array<[import('./navIcons.js').IconComponent, string, string, string, () => void]>} */
   const actions = [
     [
       ShieldCheck,
@@ -130,11 +130,7 @@ function ModulesSection({ query, setQuery, setCommandPaletteOpen }) {
       {filteredModules.map((item) => {
         const Icon = NAV_ICONS[item.icon] || FALLBACK_NAV_ICON;
         return (
-          <button
-            key={item.id}
-            onClick={() => handleSelectModule(item.id)}
-            className={ROW_CLASS}
-          >
+          <button key={item.id} onClick={() => handleSelectModule(item.id)} className={ROW_CLASS}>
             <Icon className="h-4 w-4 text-cyan-300" />
             <span className="flex-1 font-semibold">{item.label}</span>
             <span className="font-mono text-[10px] text-slate-400">#{item.id}</span>
@@ -170,11 +166,7 @@ function MedicinesSection({ query, setQuery, setCommandPaletteOpen }) {
           .filter((r) => r.medicineId === medicine.id)
           .sort((a, b) => a.days - b.days)[0];
         return (
-          <button
-            key={medicine.id}
-            onClick={handleSelectMedicine}
-            className={ROW_CLASS}
-          >
+          <button key={medicine.id} onClick={handleSelectMedicine} className={ROW_CLASS}>
             <Pill className="h-4 w-4 text-cyan-300" />
             <div className="flex-1">
               <div className="font-semibold">{medicine.name}</div>

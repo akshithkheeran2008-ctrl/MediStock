@@ -2,7 +2,13 @@
 // Imports the engine + data directly (pure ESM, no JSX, no JSON imports).
 // Exits non-zero if any check fails.
 import { STOCK, FACILITIES, MEDICINES } from '../src/data/index.js';
-import { analyseAll, sha256, verifyChain, projectedImpact, validateStock } from '../src/services/index.js';
+import {
+  analyseAll,
+  sha256,
+  verifyChain,
+  projectedImpact,
+  validateStock
+} from '../src/services/index.js';
 import { mean, daysToStockout, addDays, SIM_DATE, riskBand } from '../src/services/core.js';
 
 let failures = 0;

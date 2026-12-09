@@ -1,3 +1,9 @@
+/**
+ * @file db.js
+ * SQLite persistence for the optional backend: seeded simulated inventory,
+ * transfer decisions applied atomically (FEFO), hash-chained audit events,
+ * and the revoked-token denylist. All data is simulated demo data.
+ */
 import { createHash } from 'node:crypto';
 import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
@@ -6,7 +12,9 @@ import { STOCK } from '../src/data/inventory.js';
 import { analyseAll } from '../src/services/index.js';
 import { hashPassword } from './auth.js';
 
+/** Error carrying the HTTP status the server should return. */
 export class BackendError extends Error {
+  /** @param {number} status @param {string} message */
   constructor(status, message) {
     super(message);
     this.status = status;
@@ -144,6 +152,7 @@ function seedInventoryAndTransfers(db) {
   });
 }
 
+/** @param {string} dbPath @param {{ admin: string, operator: string, viewer: string }} seedPasswords @returns {import('node:sqlite').DatabaseSync} */
 export function openDatabase(dbPath, seedPasswords) {
   if (dbPath !== ':memory:') mkdirSync(dirname(dbPath) || '.', { recursive: true });
   const db = new DatabaseSync(dbPath);
@@ -169,6 +178,7 @@ export function pruneRevokedTokens(db, nowSeconds = Math.floor(Date.now() / 1000
   );
 }
 
+/** @param {import('node:sqlite').DatabaseSync} db @param {string} jti @param {number} [nowSeconds] @returns {boolean} */
 export function isTokenRevoked(db, jti, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (typeof jti !== 'string' || jti === '') return true;
   const row = db
@@ -197,12 +207,14 @@ export function revokeToken(db, jti, expiresAt, actor, nowSeconds = Math.floor(D
   }
 }
 
+/** @param {import('node:sqlite').DatabaseSync} db @param {string} username @returns {{ username: string, role: string, password_hash: string, password_salt: string } | undefined} */
 export function findUser(db, username) {
   return db
     .prepare('SELECT username, role, password_hash, password_salt FROM users WHERE username = ?')
     .get(username);
 }
 
+/** @param {import('node:sqlite').DatabaseSync} db @returns {import('../src/services/types.js').StockRecord[]} */
 export function getInventory(db) {
   const stockRows = db
     .prepare(
@@ -230,6 +242,7 @@ export function getInventory(db) {
   }));
 }
 
+/** @param {import('node:sqlite').DatabaseSync} db @returns {import('../src/services/types.js').ApiTransfer[]} */
 export function listTransfers(db) {
   return db
     .prepare('SELECT * FROM transfers ORDER BY id')
@@ -251,6 +264,7 @@ export function listTransfers(db) {
     }));
 }
 
+/** @param {import('node:sqlite').DatabaseSync} db @param {number} [limit] @returns {Array<{ id: number, ts: string, actor: string, action: string, target: string, detail: unknown, prevHash: string, hash: string }>} */
 export function listAudit(db, limit = 200) {
   const safeLimit = Math.min(500, Math.max(1, Math.trunc(limit) || 200));
   return db
@@ -350,6 +364,7 @@ function applyAllocations(db, transfer, allocations) {
   );
 }
 
+/** @param {import('node:sqlite').DatabaseSync} db @param {string} id @param {string} actor @returns {import('../src/services/types.js').ApiTransferDecisionResult} */
 export function approveTransfer(db, id, actor) {
   db.exec('BEGIN IMMEDIATE');
   try {
@@ -375,6 +390,7 @@ export function approveTransfer(db, id, actor) {
   }
 }
 
+/** @param {import('node:sqlite').DatabaseSync} db @param {string} id @param {string} actor @returns {import('../src/services/types.js').ApiTransferDecisionResult} */
 export function denyTransfer(db, id, actor) {
   db.exec('BEGIN IMMEDIATE');
   try {

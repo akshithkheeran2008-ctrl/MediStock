@@ -64,6 +64,7 @@ function seedPasswordError(env, devDefaultsAllowed) {
   return 'ADMIN_PASSWORD, OPERATOR_PASSWORD and VIEWER_PASSWORD must be set to non-demo values (or MEDISTOCK_ALLOW_DEV_DEFAULTS=1 for local demo)';
 }
 
+/** @param {Record<string, string | undefined>} [env] @returns {{ port: number, dbPath: string, isProduction: boolean, sessionSecret: string, usingDevSecret: boolean, corsOrigins: string[], seedPasswords: { admin: string, operator: string, viewer: string } }} */
 export function validateBackendEnv(env = process.env) {
   const isProduction = env.NODE_ENV === 'production';
   const port = env.PORT === undefined ? 8787 : Number(env.PORT);

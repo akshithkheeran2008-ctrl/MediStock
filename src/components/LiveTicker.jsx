@@ -1,4 +1,4 @@
-import { useSupply } from '../context/AppContext';
+import { useSupply } from '../context/AppContext.jsx';
 
 export default function LiveTicker() {
   const { stockouts, expiry, proposals } = useSupply();
@@ -36,7 +36,11 @@ export default function LiveTicker() {
       </span>
       <div className="flex-1 overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
         {[0, 1].map((copy) => (
-          <div key={copy} className="animate-ticker inline-block" aria-hidden={copy === 1 || undefined}>
+          <div
+            key={copy}
+            className="animate-ticker inline-block"
+            aria-hidden={copy === 1 || undefined}
+          >
             {items.map((item, idx) => (
               <span key={idx} className="mx-6 font-mono text-[11px] text-slate-300">
                 {item}

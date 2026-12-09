@@ -1,5 +1,5 @@
 import { lazy, Suspense, useState } from 'react';
-import { useSupply, useUi } from './context/AppContext';
+import { useSupply, useUi } from './context/AppContext.jsx';
 import BootScreen from './components/BootScreen.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Header from './components/Header.jsx';

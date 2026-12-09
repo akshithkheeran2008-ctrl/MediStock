@@ -1,14 +1,23 @@
+/**
+ * @file auth.js
+ * Password hashing (scrypt) and HMAC session tokens for the optional
+ * backend. Tokens carry a per-session jti so logout can revoke exactly
+ * one session; verification is constant-time and rejects malformed,
+ * expired, or non-revocable payloads.
+ */
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const KEY_LENGTH = 64;
 const TOKEN_TTL_SECONDS = 60 * 60;
 
+/** @param {string} password @returns {{ salt: string, hash: string }} */
 export function hashPassword(password) {
   const salt = randomBytes(16).toString('hex');
   const hash = scryptSync(password, salt, KEY_LENGTH).toString('hex');
   return { salt, hash };
 }
 
+/** @param {string} password @param {string} salt @param {string} expectedHash @returns {boolean} */
 export function verifyPassword(password, salt, expectedHash) {
   if (typeof password !== 'string' || typeof salt !== 'string') return false;
   const actual = Buffer.from(scryptSync(password, salt, KEY_LENGTH).toString('hex'), 'utf8');
@@ -24,6 +33,7 @@ function sign(payloadPart, secret) {
   return createHmac('sha256', secret).update(payloadPart).digest('base64url');
 }
 
+/** @param {{ username: string, role: string }} user @param {string} secret @param {number} [nowSeconds] @returns {string} */
 export function createSessionToken(user, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
   const payload = {
     sub: user.username,
@@ -58,6 +68,7 @@ function isValidPayload(payload, nowSeconds) {
   return hasValidIdentity(payload) && hasValidTimes(payload, nowSeconds);
 }
 
+/** @param {string} token @param {string} secret @param {number} [nowSeconds] @returns {{ sub: string, role: string, jti: string, iat: number, exp: number } | null} */
 export function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (typeof token !== 'string' || token.length > 2048) return null;
   const parts = token.split('.');

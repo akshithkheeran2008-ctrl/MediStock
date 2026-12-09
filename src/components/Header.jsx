@@ -8,8 +8,8 @@ import {
   Clock,
   WifiOff
 } from 'lucide-react';
-import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext';
-import { useOnlineStatus } from '../hooks/useOnlineStatus';
+import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext.jsx';
+import { useOnlineStatus } from '../hooks/useOnlineStatus.js';
 
 function LiveClock() {
   const [now, setNow] = useState(new Date());

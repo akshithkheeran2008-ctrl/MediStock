@@ -11,7 +11,7 @@ import {
   ChevronRight,
   X
 } from 'lucide-react';
-import { useUi } from '../context/AppContext';
+import { useUi } from '../context/AppContext.jsx';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility.js';
 
 /**
@@ -21,7 +21,7 @@ import { useDialogAccessibility } from '../hooks/useDialogAccessibility.js';
  */
 /**
  * @param {object} props
- * @param {any} props.icon
+ * @param {import('./navIcons.js').IconComponent} props.icon
  * @param {string} props.label
  * @param {string} [props.sub]
  * @param {() => void} props.onClick
@@ -51,14 +51,24 @@ function SheetRow({ icon: Icon, label, sub, onClick, badge }) {
 }
 
 function SheetNav({ go, isStandalone, isIOS, canInstall, handleInstall, onClose }) {
-  /** @type {Array<[any, string, string, string]>} */
+  /** @type {Array<[import('./navIcons.js').IconComponent, string, string, string]>} */
   const rows = [
-    [BrainCircuit, 'AI Decision Intelligence', 'Why each risk exists and what fixes it', 'decisions'],
+    [
+      BrainCircuit,
+      'AI Decision Intelligence',
+      'Why each risk exists and what fixes it',
+      'decisions'
+    ],
     [GitCompareArrows, 'Compare', 'Facilities, medicines and transfers side by side', 'compare'],
     [BrainCircuit, 'Scenario Simulation', 'What-if scenarios', 'simulation'],
     [ArrowLeftRight, 'Supply Network', 'Facilities and routes', 'network'],
     [ShieldCheck, 'Audit Trail', 'Hash-chained log of every decision', 'audit'],
-    [Lightbulb, 'How This Solves the Problem', 'The 5 requirements — and the screen for each', 'how']
+    [
+      Lightbulb,
+      'How This Solves the Problem',
+      'The 5 requirements — and the screen for each',
+      'how'
+    ]
   ];
   return (
     <div className="space-y-1">

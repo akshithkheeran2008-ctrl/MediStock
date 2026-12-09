@@ -1,8 +1,8 @@
-import React, { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { MessageCircle, Send, X } from 'lucide-react';
-import { useSupply } from '../context/AppContext';
-import { answerQuestion, CHAT_SUGGESTIONS } from '../services/chatbot';
-import { validateSearchQuery } from '../security/validators';
+import { useSupply } from '../context/AppContext.jsx';
+import { answerQuestion, CHAT_SUGGESTIONS } from '../services/chatbot.js';
+import { validateSearchQuery } from '../security/validators.js';
 
 let nextId = 1;
 
@@ -122,11 +122,11 @@ export default function Chatbot() {
       text: 'Hello! Ask about stockouts, expiry, transfers, or procurement.'
     }
   ]);
-  /** @type {React.RefObject<HTMLDivElement | null>} */
+  /** @type {import('react').RefObject<HTMLDivElement | null>} */
   const listRef = useRef(null);
-  /** @type {React.RefObject<HTMLInputElement | null>} */
+  /** @type {import('react').RefObject<HTMLInputElement | null>} */
   const inputRef = useRef(null);
-  /** @type {React.RefObject<HTMLButtonElement | null>} */
+  /** @type {import('react').RefObject<HTMLButtonElement | null>} */
   const toggleRef = useRef(null);
 
   const close = () => {

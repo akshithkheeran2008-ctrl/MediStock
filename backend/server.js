@@ -1,3 +1,10 @@
+/**
+ * @file server.js
+ * Optional MediStock backend HTTP API (Node built-ins only). Inert for the
+ * default demo: the frontend only calls it when VITE_API_URL is configured.
+ * Routes enforce authentication, per-role permissions, body/URL limits,
+ * and exact-origin CORS; transfer decisions are atomic in db.js.
+ */
 import { createServer } from 'node:http';
 import { pathToFileURL } from 'node:url';
 import { createSessionToken, verifyPassword, verifySessionToken } from './auth.js';
@@ -204,6 +211,7 @@ function classifyRoute(method, path) {
   return null;
 }
 
+/** @param {{ db: import('node:sqlite').DatabaseSync, sessionSecret: string, corsOrigins?: string[] }} options @returns {import('node:http').Server} */
 export function createBackendServer({ db, sessionSecret, corsOrigins = [] }) {
   const loginAttempts = new Map();
 
@@ -249,6 +257,7 @@ export function createBackendServer({ db, sessionSecret, corsOrigins = [] }) {
   return server;
 }
 
+/** @param {Record<string, string | undefined>} [env] @returns {{ server: import('node:http').Server, db: import('node:sqlite').DatabaseSync, config: ReturnType<typeof validateBackendEnv> }} */
 export function startBackend(env = process.env) {
   const config = validateBackendEnv(env);
   if (config.usingDevSecret) {

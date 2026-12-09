@@ -1,5 +1,5 @@
 import { Download, Share, X } from 'lucide-react';
-import { useUi } from '../context/AppContext';
+import { useUi } from '../context/AppContext.jsx';
 
 /**
  * Install prompt card (mobile only, below md). Shows when the browser

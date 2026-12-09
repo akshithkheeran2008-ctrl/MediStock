@@ -7,7 +7,7 @@ import {
   ShoppingCart,
   MoreHorizontal
 } from 'lucide-react';
-import { useUi } from '../context/AppContext';
+import { useUi } from '../context/AppContext.jsx';
 import { useBadgeCounts } from '../hooks/useBadgeCounts.js';
 import MoreSheet from './MoreSheet.jsx';
 
