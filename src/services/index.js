@@ -11,12 +11,22 @@ import { matchRedistribution } from './redistribution.js';
 import { planProcurement } from './procurement.js';
 import { buildDecisions } from './decisions.js';
 import { buildInitialLog } from './audit.js';
+import { validateStock } from './core.js';
 
+/**
+ * Run the complete deterministic analysis. Invalid records are reported in
+ * `validationIssues`; defensive service functions skip or clamp unsafe values
+ * instead of letting NaN/Infinity poison the whole snapshot.
+ * @param {import('./types.js').StockRecord[]} [stock]
+ * @returns {import('./types.js').AnalysisResult}
+ */
 export function analyseAll(stock = STOCK) {
-  const stockouts = analyseStockouts(stock);
-  const expiry = analyseExpiry(stock, stockouts);
-  const proposals = matchRedistribution(stock, stockouts);
-  const procurement = planProcurement(stock, stockouts);
+  const safeStock = Array.isArray(stock) ? stock : [];
+  const validationIssues = validateStock(stock);
+  const stockouts = analyseStockouts(safeStock);
+  const expiry = analyseExpiry(safeStock, stockouts);
+  const proposals = matchRedistribution(safeStock, stockouts);
+  const procurement = planProcurement(safeStock, stockouts);
   const decisions = buildDecisions({ stockouts, expiry, proposals, procurement });
   const auditLog = buildInitialLog({ stockouts, proposals, procurement });
 
@@ -35,6 +45,7 @@ export function analyseAll(stock = STOCK) {
     procurement,
     decisions,
     auditLog,
+    validationIssues,
     kpis: {
       predictedStockouts,
       criticalCount,

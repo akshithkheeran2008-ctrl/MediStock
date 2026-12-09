@@ -6,7 +6,14 @@
  * every number comes from the stockout / expiry / redistribution /
  * procurement analysis.
  */
+import { ENGINE_POLICY, RISK_BAND_LIMITS } from '../constants/policy.js';
+
+/**
+ * @param {{ stockouts: import('./types.js').StockoutRow[], expiry: import('./types.js').ExpiryRow[], proposals: import('./types.js').ProposalRow[], procurement: import('./types.js').ProcurementRow[] }} input
+ * @returns {import('./types.js').DecisionCard[]}
+ */
 export function buildDecisions({ stockouts, expiry, proposals, procurement }) {
+  /** @type {import('./types.js').DecisionCard[]} */
   const decisions = [];
 
   for (const s of stockouts.filter((r) => r.band === 'CRITICAL')) {
@@ -17,10 +24,10 @@ export function buildDecisions({ stockouts, expiry, proposals, procurement }) {
       title: `Stockout predicted: ${s.medicineName} at ${s.facilityName}`,
       summary: `${s.facilityName} runs out of ${s.medicineName} in ${s.days.toFixed(1)} days.`,
       why: [
-        `Consumption is ${s.avgDaily.toFixed(2)} units/day (30-day average) and stock is ${s.stock} units.`,
-        `${s.stock} / ${s.avgDaily.toFixed(2)} = ${s.days.toFixed(1)} days of cover — inside the CRITICAL band (5 days or less).`,
-        `Consumption trend is ${s.trendPct >= 0 ? '+' : ''}${s.trendPct.toFixed(1)}% over the last 7 days versus the previous 7.`,
-        `Replenishment takes ${s.leadTimeDays} days, so an order placed today still arrives after the stockout date.`
+        `Consumption is ${s.avgDaily.toFixed(2)} units/day (${ENGINE_POLICY.historyDays}-day average) and stock is ${s.stock} units.`,
+        `${s.stock} / ${s.avgDaily.toFixed(2)} = ${s.days.toFixed(1)} days of cover — inside the CRITICAL band (${RISK_BAND_LIMITS.CRITICAL} days or less).`,
+        `Consumption trend is ${s.trendPct >= 0 ? '+' : ''}${s.trendPct.toFixed(1)}% over the last ${ENGINE_POLICY.trendWindowDays} days versus the previous ${ENGINE_POLICY.trendWindowDays}.`,
+        `Replenishment takes ${s.leadTimeDays} days, so procurement alone cannot be relied on to arrive before cover runs out.`
       ],
       affected: [s.facilityName],
       action:
@@ -37,8 +44,8 @@ export function buildDecisions({ stockouts, expiry, proposals, procurement }) {
       summary: `Moving surplus stock prevents a ${p.urgency.toLowerCase()}-risk stockout and stops a batch expiring unused.`,
       why: [
         `${p.toFacilityName} runs out in ${p.daysToStockout.toFixed(1)} days.`,
-        `${p.fromFacilityName} holds ${p.qty} units above its own 30-day buffer, so the transfer does not create a new shortage there.`,
-        `Source batch ${p.sourceBatchId} expires in ${p.sourceExpiryDays} days — the stock would otherwise be wasted.`,
+        `${p.fromFacilityName} was selected only from stock above its own ${ENGINE_POLICY.donorBufferDays}-day buffer, so the transfer is designed not to create a new shortage there.`,
+        `Source batch ${p.sourceBatchId} is the donor's earliest-expiring batch (${p.sourceExpiryDays} days), so FEFO stock moves first.`,
         `The facilities are ${p.distanceKm} km apart, inside normal transport range.`
       ],
       affected: [p.fromFacilityName, p.toFacilityName],
@@ -84,6 +91,7 @@ export function buildDecisions({ stockouts, expiry, proposals, procurement }) {
     });
   }
 
+  /** @type {Record<import('./types.js').RiskBand, number>} */
   const levelRank = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
   decisions.sort((a, b) => levelRank[a.level] - levelRank[b.level]);
   return decisions;

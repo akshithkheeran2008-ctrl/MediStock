@@ -8,10 +8,13 @@ import { NAV_ITEMS } from '../constants/navigation';
 
 export { NAV_ITEMS } from '../constants/navigation';
 
-/** @type {React.Context<any>} */
-export const UiContext = createContext(null);
-/** @type {React.Context<any>} */
-export const SupplyContext = createContext(null);
+/** @typedef {ReturnType<typeof useToastAuditState> & ReturnType<typeof useNavigationState> & ReturnType<typeof useInstallPrompt>} UiContextValue */
+/** @typedef {ReturnType<typeof useSupplyState>} SupplyContextValue */
+
+/** @type {React.Context<UiContextValue | null>} */
+export const UiContext = createContext(/** @type {UiContextValue | null} */ (null));
+/** @type {React.Context<SupplyContextValue | null>} */
+export const SupplyContext = createContext(/** @type {SupplyContextValue | null} */ (null));
 
 /**
  * Root Application Context Provider orchestrating modular state domains.

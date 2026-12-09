@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback } from 'react';
 
 /**
  * Manages hash-based router navigation, sidebar state, and global keyboard shortcuts.
- * @param {Array<{id: string, label: string}>} navItems - Navigation items array
+ * @param {import('../constants/navigation.js').NavItem[]} navItems - Navigation items array
  */
 export function useNavigationState(navItems) {
   const getInitialPage = useCallback(() => {
@@ -27,6 +27,7 @@ export function useNavigationState(navItems) {
     return () => window.removeEventListener('hashchange', handleHashChange);
   }, [getInitialPage]);
 
+  /** @param {string} newPage */
   const setPage = (newPage) => {
     window.location.hash = `/${newPage}`;
     setPageState(newPage);
@@ -34,6 +35,7 @@ export function useNavigationState(navItems) {
   };
 
   useEffect(() => {
+    /** @param {KeyboardEvent} e */
     const handleKeyDown = (e) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
         e.preventDefault();

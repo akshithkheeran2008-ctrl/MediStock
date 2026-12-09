@@ -1,8 +1,61 @@
 /**
  * @file types.js
- * Shared JSDoc typedefs for the engine's row shapes. Services reference
- * these (e.g. `@param {StockoutRow} row`) so `tsc -p jsconfig.json` checks
- * property access instead of treating rows as untyped objects.
+ * Shared JSDoc contracts for MediStock's domain layer.
+ *
+ * The application intentionally remains JavaScript, but these contracts are
+ * checked with TypeScript's strict null/indexed-access settings for the
+ * data, services, security, constants, utils, and hooks layers. UI code can
+ * consume the same contracts without a framework or language migration.
+ */
+
+/** @typedef {'CRITICAL' | 'HIGH' | 'MEDIUM' | 'LOW'} RiskBand */
+/** @typedef {'PENDING' | 'APPROVED' | 'DENIED'} ProposalStatus */
+/** @typedef {'approve' | 'deny'} TransferDecision */
+/** @typedef {'Redistribute' | 'Use first (FEFO)' | 'No action'} ExpiryAction */
+
+/**
+ * Structured validation result. Callers must inspect `ok` before using
+ * `value`; failures carry a safe, user-presentable message.
+ * @template T
+ * @typedef {{ ok: true, value: T } | { ok: false, error: string }} ValidationResult
+ */
+
+/**
+ * @typedef {object} Facility
+ * @property {string} id
+ * @property {string} code
+ * @property {string} name
+ * @property {string} fullName
+ * @property {string} type
+ * @property {number} lat
+ * @property {number} lng
+ */
+
+/**
+ * @typedef {object} Medicine
+ * @property {string} id
+ * @property {string} code
+ * @property {string} name
+ * @property {string} category
+ * @property {number} unitCost
+ * @property {number} leadTimeDays
+ */
+
+/**
+ * @typedef {object} InventoryBatch
+ * @property {string} batchId
+ * @property {number} qty
+ * @property {number} expiryDays
+ */
+
+/**
+ * One raw inventory record (input to the engine).
+ * @typedef {object} StockRecord
+ * @property {string} facilityId
+ * @property {string} medicineId
+ * @property {number} stock
+ * @property {number[]} history - daily consumption history
+ * @property {InventoryBatch[]} batches
  */
 
 /**
@@ -17,17 +70,17 @@
  * @property {number} stock
  * @property {number} avgDaily
  * @property {number} days - days of cover until stockout
- * @property {string} band - CRITICAL | HIGH | MEDIUM | LOW
+ * @property {RiskBand} band
  * @property {string} stockoutDate - ISO date
  * @property {number} trendPct
- * @property {number[]} history - 30-day consumption history
+ * @property {number[]} history
  * @property {number} leadTimeDays
  * @property {number} unitCost
  * @property {string} explanation
  */
 
 /**
- * One batch at risk of expiring before it can be consumed.
+ * One batch expiring inside the policy window.
  * @typedef {object} ExpiryRow
  * @property {string} facilityId
  * @property {string} medicineId
@@ -40,7 +93,7 @@
  * @property {number} projectedConsumption
  * @property {number} atRiskQty
  * @property {number} wastageValue
- * @property {string} action - Redistribute | Use first (FEFO) | No action
+ * @property {ExpiryAction} action
  * @property {string} reason
  * @property {string | null} shortageFacilityName
  */
@@ -56,30 +109,96 @@
  * @property {string} toFacilityId
  * @property {string} toFacilityName
  * @property {number} qty
- * @property {string} urgency - the destination's risk band
+ * @property {RiskBand} urgency - the destination's risk band
  * @property {number} distanceKm
  * @property {string} sourceBatchId
  * @property {number} sourceExpiryDays
  * @property {number} daysToStockout
- * @property {string} status - PENDING | APPROVED | DENIED
+ * @property {ProposalStatus} status
  * @property {string} reason
  */
 
 /**
- * One raw inventory record (input to the engine).
- * @typedef {object} StockRecord
+ * @typedef {object} ProcurementRow
  * @property {string} facilityId
  * @property {string} medicineId
- * @property {number} stock
- * @property {number[]} history - 30-day consumption history
- * @property {Array<{ batchId: string, qty: number, expiryDays: number }>} batches
+ * @property {string} facilityName
+ * @property {string} medicineName
+ * @property {number} qty
+ * @property {number} unitCost
+ * @property {number} totalCost
+ * @property {number} leadTimeDays
+ * @property {string} stockoutDate
+ * @property {string} arrivalDate
+ * @property {boolean} arrivesAfterStockout
+ * @property {number} daysToStockout
+ * @property {RiskBand} band
+ * @property {string} reason
  */
 
 /**
- * One validation problem found by validateStock().
+ * @typedef {object} DecisionCard
+ * @property {string} id
+ * @property {'stockout' | 'proposal' | 'expiry' | 'procurement'} kind
+ * @property {RiskBand} level
+ * @property {string} title
+ * @property {string} summary
+ * @property {string[]} why
+ * @property {string[]} affected
+ * @property {string} action
+ */
+
+/**
+ * @typedef {object} AuditEntryFields
+ * @property {string} id
+ * @property {number} ts
+ * @property {string} actor
+ * @property {string} action
+ * @property {string} target
+ * @property {string} type
+ */
+
+/**
+ * @typedef {AuditEntryFields & { prevHash: string, hash: string }} AuditEntry
+ */
+
+/**
+ * @typedef {object} AuditVerification
+ * @property {boolean} intact
+ * @property {number} brokenIndex
+ * @property {string | null} reason
+ */
+
+/**
+ * One validation problem found while checking an inventory dataset.
  * @typedef {object} ValidationIssue
  * @property {string} row - e.g. "FAC-A / MED-X"
  * @property {string} issue - human-readable description
+ */
+
+/**
+ * @typedef {object} AnalysisKpis
+ * @property {number} predictedStockouts
+ * @property {number} criticalCount
+ * @property {number} expiringSoon
+ * @property {number} wastageValue
+ * @property {number} transfersProposed
+ * @property {number} procurementNeeded
+ * @property {number} totalProcurementCost
+ * @property {number} totalPairs
+ */
+
+/**
+ * Complete deterministic engine snapshot consumed by the UI.
+ * @typedef {object} AnalysisResult
+ * @property {StockoutRow[]} stockouts
+ * @property {ExpiryRow[]} expiry
+ * @property {ProposalRow[]} proposals
+ * @property {ProcurementRow[]} procurement
+ * @property {DecisionCard[]} decisions
+ * @property {AuditEntry[]} auditLog
+ * @property {ValidationIssue[]} validationIssues
+ * @property {AnalysisKpis} kpis
  */
 
 export {};

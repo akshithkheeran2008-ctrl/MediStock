@@ -6,6 +6,7 @@
  * imported from there directly — never re-exported through this module.
  */
 
+/** @type {Record<string, string>} */
 const HTML_ENTITY_MAP = {
   '&': '&amp;',
   '<': '&lt;',

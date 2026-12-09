@@ -3,15 +3,28 @@ import { appendEntry, verifyChain } from '../services/audit';
 import { TIMEOUTS } from '../constants';
 
 /**
+ * @typedef {object} Toast
+ * @property {string} id
+ * @property {string} title
+ * @property {string} body
+ * @property {string} tone
+ */
+
+/**
  * Manages toast notifications and the tamper-evident audit trail.
  * The audit log is seeded with the engine's hash-chained decision log and
  * every new entry is appended through the same hash chain.
- * @param {Array<any>} initialAuditLogs - Engine-built audit entries to seed the log
+ * @param {import('../services/types.js').AuditEntry[]} initialAuditLogs
  */
 export function useToastAuditState(initialAuditLogs) {
-  const [toasts, setToasts] = useState(/** @type {any[]} */ ([]));
+  const [toasts, setToasts] = useState(/** @type {Toast[]} */ ([]));
   const [auditLogs, setAuditLogs] = useState(initialAuditLogs);
 
+  /**
+   * @param {string} title
+   * @param {string} body
+   * @param {string} [tone]
+   */
   const addToast = (title, body, tone = 'cyan') => {
     const id = `toast-${Date.now()}-${Math.random().toString(36).slice(2, 9)}`;
     setToasts((prev) => [...prev, { id, title, body, tone }]);
@@ -20,6 +33,12 @@ export function useToastAuditState(initialAuditLogs) {
     }, TIMEOUTS.TOAST_AUTO_DISMISS_MS);
   };
 
+  /**
+   * @param {string} actor
+   * @param {string} action
+   * @param {string} target
+   * @param {string} [type]
+   */
   const logAudit = (actor, action, target, type = 'human') => {
     const ts = Date.now();
     setAuditLogs((prev) =>

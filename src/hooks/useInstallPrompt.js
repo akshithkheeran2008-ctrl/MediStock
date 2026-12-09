@@ -23,14 +23,18 @@ function detectStandalone() {
     if (typeof window.matchMedia === 'function') {
       if (window.matchMedia('(display-mode: standalone)').matches) return true;
     }
-    return Boolean(/** @type {any} */ (navigator).standalone);
+    return Boolean(/** @type {Navigator & { standalone?: boolean }} */ (navigator).standalone);
   } catch {
     return false;
   }
 }
 
 export function useInstallPrompt() {
-  const [deferredPrompt, setDeferredPrompt] = useState(/** @type {any} */ (null));
+  const [deferredPrompt, setDeferredPrompt] = useState(
+    /** @type {(Event & { prompt: () => Promise<void>, userChoice: Promise<{ outcome: string }> }) | null} */ (
+      null
+    )
+  );
   const [dismissed, setDismissed] = useState(() => {
     try {
       return (
@@ -45,9 +49,14 @@ export function useInstallPrompt() {
   const [isStandalone] = useState(detectStandalone);
 
   useEffect(() => {
+    /** @param {Event} event */
     const handler = (event) => {
       event.preventDefault();
-      setDeferredPrompt(event);
+      setDeferredPrompt(
+        /** @type {Event & { prompt: () => Promise<void>, userChoice: Promise<{ outcome: string }> }} */ (
+          event
+        )
+      );
     };
     window.addEventListener('beforeinstallprompt', handler);
     return () => window.removeEventListener('beforeinstallprompt', handler);

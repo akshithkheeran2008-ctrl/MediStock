@@ -2,76 +2,138 @@
  * @file redistribution.js
  * Smart Resource Redistribution — pure functions over the inventory data.
  * For each predicted shortage, find facilities holding surplus of the same
- * medicine (more than 30 days of their own consumption), prefer the
+ * medicine (more than the donor buffer of their own consumption), prefer the
  * earliest-expiring surplus batch, then the nearest facility.
- *   transfer qty = min(shortage need, surplus above the 30-day buffer)
- *   need = (lead time + 14 days buffer) x avg daily consumption - current stock
+ *   transfer qty = min(shortage need, surplus above the donor buffer)
+ *   need = (lead time + procurement buffer) x avg daily consumption - stock
  */
 import { mean, daysToStockout, haversineKm } from './core.js';
+import { ENGINE_POLICY } from '../constants/policy.js';
 import { facilityById, medicineById } from '../data/index.js';
 
+/**
+ * @typedef {object} DonorCandidate
+ * @property {string} facilityId
+ * @property {string} facilityName
+ * @property {number} surplusQty
+ * @property {number} earliestExpiryDays
+ * @property {string} sourceBatchId
+ * @property {number} lat
+ * @property {number} lng
+ */
+
+/**
+ * Build donor candidates once, grouped by medicine. This avoids rescanning
+ * every stock record and recomputing every donor average for each shortage.
+ * Candidate order follows the input stock order, preserving tie behaviour.
+ * @param {import('./types.js').StockRecord[]} stock
+ * @returns {Map<string, DonorCandidate[]>}
+ */
+function buildDonorIndex(stock) {
+  /** @type {Map<string, DonorCandidate[]>} */
+  const donorsByMedicine = new Map();
+
+  for (const record of Array.isArray(stock) ? stock : []) {
+    const avgDaily = mean(Array.isArray(record.history) ? record.history : []);
+    const days = daysToStockout(record.stock, avgDaily);
+    if (days <= ENGINE_POLICY.donorBufferDays) continue;
+
+    const surplusQty = Math.floor(record.stock - ENGINE_POLICY.donorBufferDays * avgDaily);
+    if (surplusQty <= 0) continue;
+
+    const facility = facilityById(record.facilityId);
+    const batches = Array.isArray(record.batches) ? record.batches : [];
+    if (!facility || batches.length === 0) continue;
+
+    const earliestBatch = batches.reduce((earliest, batch) =>
+      batch.expiryDays < earliest.expiryDays ? batch : earliest
+    );
+    const candidate = {
+      facilityId: record.facilityId,
+      facilityName: facility.name,
+      surplusQty,
+      earliestExpiryDays: earliestBatch.expiryDays,
+      sourceBatchId: earliestBatch.batchId,
+      lat: facility.lat,
+      lng: facility.lng
+    };
+    const existing = donorsByMedicine.get(record.medicineId);
+    if (existing) existing.push(candidate);
+    else donorsByMedicine.set(record.medicineId, [candidate]);
+  }
+
+  return donorsByMedicine;
+}
+
+/**
+ * @param {import('./types.js').StockRecord[]} stock
+ * @param {import('./types.js').StockoutRow[]} stockouts
+ * @returns {import('./types.js').ProposalRow[]}
+ */
 export function matchRedistribution(stock, stockouts) {
+  /** @type {import('./types.js').ProposalRow[]} */
   const proposals = [];
+  const donorsByMedicine = buildDonorIndex(stock);
   let n = 0;
-  const shortages = stockouts.filter((r) => r.band === 'CRITICAL' || r.band === 'HIGH');
-  for (const s of shortages) {
-    const med = medicineById(s.medicineId);
-    const toFac = facilityById(s.facilityId);
-    if (!med || !toFac) continue; // every stockout references a known facility + medicine
-    const need = Math.floor((med.leadTimeDays + 14) * s.avgDaily - s.stock);
+  const shortages = (Array.isArray(stockouts) ? stockouts : []).filter(
+    (row) => row.band === 'CRITICAL' || row.band === 'HIGH'
+  );
+
+  for (const shortage of shortages) {
+    const medicine = medicineById(shortage.medicineId);
+    const destination = facilityById(shortage.facilityId);
+    if (!medicine || !destination) continue;
+
+    const need = Math.floor(
+      (medicine.leadTimeDays + ENGINE_POLICY.procurementBufferDays) * shortage.avgDaily -
+        shortage.stock
+    );
     if (need <= 0) continue;
 
-    const candidates = [];
-    for (const other of stock) {
-      if (other.medicineId !== s.medicineId || other.facilityId === s.facilityId) continue;
-      const otherAvg = mean(other.history);
-      const otherDays = daysToStockout(other.stock, otherAvg);
-      if (otherDays <= 30) continue; // not surplus — it needs its own stock
-      const surplusQty = Math.floor(other.stock - 30 * otherAvg);
-      if (surplusQty <= 0) continue;
-      const otherFac = facilityById(other.facilityId);
-      if (!otherFac) continue; // every stock row references a known facility
-      const earliestBatch = other.batches.reduce((a, b) => (b.expiryDays < a.expiryDays ? b : a));
-      candidates.push({
-        facilityId: other.facilityId,
-        facilityName: otherFac.name,
-        surplusQty,
-        earliestExpiryDays: earliestBatch.expiryDays,
-        sourceBatchId: earliestBatch.batchId,
-        distanceKm: Math.round(haversineKm(toFac.lat, toFac.lng, otherFac.lat, otherFac.lng))
-      });
-    }
-    if (!candidates.length) continue;
-    // Earliest-expiring surplus first, then nearest.
+    const candidates = (donorsByMedicine.get(shortage.medicineId) ?? [])
+      .filter((candidate) => candidate.facilityId !== shortage.facilityId)
+      .map((candidate) => ({
+        ...candidate,
+        distanceKm: Math.round(
+          haversineKm(destination.lat, destination.lng, candidate.lat, candidate.lng)
+        )
+      }));
+    if (candidates.length === 0) continue;
+
+    // Earliest-expiring surplus first (FEFO), then nearest facility.
     candidates.sort(
       (a, b) => a.earliestExpiryDays - b.earliestExpiryDays || a.distanceKm - b.distanceKm
     );
     const best = candidates[0];
+    if (!best) continue;
+
     const qty = Math.min(need, best.surplusQty);
     if (qty <= 0) continue;
     n += 1;
     const reason =
-      `${toFac.name} consumes ${s.avgDaily.toFixed(2)}/day of ${med.name} and has ${s.stock} units left — ` +
-      `runs out in ${s.days.toFixed(1)} days. ${best.facilityName} holds surplus stock (${best.surplusQty} units above its 30-day buffer), ` +
+      `${destination.name} consumes ${shortage.avgDaily.toFixed(2)}/day of ${medicine.name} and has ${shortage.stock} units left — ` +
+      `runs out in ${shortage.days.toFixed(1)} days. ${best.facilityName} holds surplus stock (${best.surplusQty} units above its ${ENGINE_POLICY.donorBufferDays}-day buffer), ` +
       `including batch ${best.sourceBatchId} expiring in ${best.earliestExpiryDays} days. ` +
-      `Transfer ${qty} units over ${best.distanceKm} km to cover ${toFac.name} until its next order arrives.`;
+      `Transfer ${qty} units over ${best.distanceKm} km to cover ${destination.name} until its next order arrives.`;
+
     proposals.push({
       id: `TRF-${String(n).padStart(3, '0')}`,
-      medicineId: s.medicineId,
-      medicineName: med.name,
+      medicineId: shortage.medicineId,
+      medicineName: medicine.name,
       fromFacilityId: best.facilityId,
       fromFacilityName: best.facilityName,
-      toFacilityId: s.facilityId,
-      toFacilityName: toFac.name,
+      toFacilityId: shortage.facilityId,
+      toFacilityName: destination.name,
       qty,
-      urgency: s.band,
+      urgency: shortage.band,
       distanceKm: best.distanceKm,
       sourceBatchId: best.sourceBatchId,
       sourceExpiryDays: best.earliestExpiryDays,
-      daysToStockout: s.days,
+      daysToStockout: shortage.days,
       status: 'PENDING',
       reason
     });
   }
+
   return proposals;
 }

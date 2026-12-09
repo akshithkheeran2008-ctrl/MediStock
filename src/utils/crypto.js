@@ -3,15 +3,24 @@
  * Implements SHA-256 using TextEncoder and DataView word packing.
  */
 
+/**
+ * @param {number} value
+ * @param {number} amount
+ * @returns {number}
+ */
 function rightRotate(value, amount) {
   return (value >>> amount) | (value << (32 - amount));
 }
 
+/** @returns {{ initialHash: number[], k: number[] }} */
 function buildSha256Constants() {
   const maxWord = Math.pow(2, 32);
+  /** @type {number[]} */
   const hash = [];
+  /** @type {number[]} */
   const k = [];
   let primeCounter = 0;
+  /** @type {Record<number, number>} */
   const isComposite = {};
 
   for (let candidate = 2; primeCounter < 64; candidate++) {
@@ -28,6 +37,10 @@ function buildSha256Constants() {
 
 const { initialHash: SHA256_INIT_HASH, k: SHA256_K } = buildSha256Constants();
 
+/**
+ * @param {Uint8Array} bytes
+ * @returns {number[]}
+ */
 function padSha256Bytes(bytes) {
   const byteLength = bytes.length;
   const bitLength = byteLength * 8;
@@ -46,6 +59,7 @@ function padSha256Bytes(bytes) {
   view.setUint32(totalBytes - 4, lo, false);
 
   const wordCount = totalBytes >> 2;
+  /** @type {number[]} */
   const words = new Array(wordCount);
   for (let i = 0; i < wordCount; i++) {
     words[i] = view.getUint32(i * 4, false);
@@ -53,52 +67,65 @@ function padSha256Bytes(bytes) {
   return words;
 }
 
+/**
+ * @param {number[]} w
+ * @param {number} i
+ * @param {number[]} hash
+ */
 function computeSha256Round(w, i, hash) {
-  const w15 = w[i - 15];
-  const w2 = w[i - 2];
-  const a = hash[0];
-  const e = hash[4];
+  const w15 = w[i - 15] ?? 0;
+  const w2 = w[i - 2] ?? 0;
+  const a = hash[0] ?? 0;
+  const e = hash[4] ?? 0;
   const scheduleWord =
     i < 16
-      ? w[i]
+      ? (w[i] ?? 0)
       : Math.trunc(
-          w[i - 16] +
+          (w[i - 16] ?? 0) +
             (rightRotate(w15, 7) ^ rightRotate(w15, 18) ^ (w15 >>> 3)) +
-            w[i - 7] +
+            (w[i - 7] ?? 0) +
             (rightRotate(w2, 17) ^ rightRotate(w2, 19) ^ (w2 >>> 10))
         ) & -1;
   w[i] = scheduleWord;
 
   const temp1 =
-    hash[7] +
+    (hash[7] ?? 0) +
     (rightRotate(e, 6) ^ rightRotate(e, 11) ^ rightRotate(e, 25)) +
-    ((e & hash[5]) ^ (~e & hash[6])) +
-    SHA256_K[i] +
+    ((e & (hash[5] ?? 0)) ^ (~e & (hash[6] ?? 0))) +
+    (SHA256_K[i] ?? 0) +
     scheduleWord;
   const temp2 =
     (rightRotate(a, 2) ^ rightRotate(a, 13) ^ rightRotate(a, 22)) +
-    ((a & hash[1]) ^ (a & hash[2]) ^ (hash[1] & hash[2]));
+    ((a & (hash[1] ?? 0)) ^ (a & (hash[2] ?? 0)) ^ ((hash[1] ?? 0) & (hash[2] ?? 0)));
 
   hash.unshift(Math.trunc(temp1 + temp2) & -1);
   hash.length = 8;
-  hash[4] = Math.trunc(hash[4] + temp1) & -1;
+  hash[4] = Math.trunc((hash[4] ?? 0) + temp1) & -1;
 }
 
+/**
+ * @param {number[]} w
+ * @param {number[]} hash
+ */
 function processSha256Chunk(w, hash) {
   const oldHash = hash.slice(0, 8);
   for (let i = 0; i < 64; i++) {
     computeSha256Round(w, i, hash);
   }
   for (let i = 0; i < 8; i++) {
-    hash[i] = Math.trunc(hash[i] + oldHash[i]) & -1;
+    hash[i] = Math.trunc((hash[i] ?? 0) + (oldHash[i] ?? 0)) & -1;
   }
 }
 
+/**
+ * @param {number[]} hash
+ * @returns {string}
+ */
 function formatSha256Digest(hash) {
   let result = '';
   for (let i = 0; i < 8; i++) {
     for (let j = 3; j >= 0; j--) {
-      const b = (hash[i] >> (8 * j)) & 255;
+      const b = ((hash[i] ?? 0) >> (8 * j)) & 255;
       result += (b < 16 ? '0' : '') + b.toString(16);
     }
   }

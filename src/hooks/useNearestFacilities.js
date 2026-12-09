@@ -11,6 +11,10 @@ import { haversineKm } from '../services/core.js';
 /**
  * Pure helper — facilities sorted by distance from a point, nearest first.
  * Each entry gains a distanceKm field (1 decimal). Testable without a browser.
+ * @param {import('../services/types.js').Facility[]} facilities
+ * @param {number} lat
+ * @param {number} lng
+ * @returns {Array<import('../services/types.js').Facility & { distanceKm: number }>}
  */
 export function sortFacilitiesByDistance(facilities, lat, lng) {
   return facilities
@@ -21,9 +25,16 @@ export function sortFacilitiesByDistance(facilities, lat, lng) {
     .sort((a, b) => a.distanceKm - b.distanceKm);
 }
 
+/**
+ * @param {import('../services/types.js').Facility[]} facilities
+ */
 export function useNearestFacilities(facilities) {
-  const [status, setStatus] = useState('idle'); // idle | locating | ready | unavailable
-  const [sorted, setSorted] = useState([]);
+  const [status, setStatus] = useState(
+    /** @type {'idle' | 'locating' | 'ready' | 'unavailable'} */ ('idle')
+  );
+  const [sorted, setSorted] = useState(
+    /** @type {Array<import('../services/types.js').Facility & { distanceKm: number }>} */ ([])
+  );
   const [error, setError] = useState(/** @type {string | null} */ (null));
 
   const locate = useCallback(() => {

@@ -16,6 +16,10 @@ import { transferImpact } from './compare.js';
 export function projectedImpact(data) {
   const { stockouts, expiry, proposals } = data;
   const pending = proposals.filter((p) => p.status === 'PENDING');
+  const expiryByBatch = new Map(expiry.map((row) => [row.batchId, row]));
+  const stockoutByPair = new Map(
+    stockouts.map((row) => [`${row.facilityId}|${row.medicineId}`, row])
+  );
   let daysCoverGained = 0;
   let criticalResolved = 0;
   let wastageAvoidedValue = 0;
@@ -35,10 +39,8 @@ export function projectedImpact(data) {
     // Wastage avoided: the transferred units come from the source's
     // earliest-expiring surplus batch. Only the units that would otherwise
     // have expired before use count as avoided wastage.
-    const batch = expiry.find((e) => e.batchId === proposal.sourceBatchId);
-    const sourceRow = stockouts.find(
-      (r) => r.facilityId === proposal.fromFacilityId && r.medicineId === proposal.medicineId
-    );
+    const batch = expiryByBatch.get(proposal.sourceBatchId);
+    const sourceRow = stockoutByPair.get(`${proposal.fromFacilityId}|${proposal.medicineId}`);
     if (batch && sourceRow && batch.atRiskQty > 0) {
       const avoidedUnits = Math.min(proposal.qty, batch.atRiskQty);
       wastageAvoidedUnits += avoidedUnits;

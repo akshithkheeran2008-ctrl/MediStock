@@ -5,19 +5,23 @@
  * 'shared' | 'copied' | 'unavailable' so callers can toast the outcome.
  * Pure logic over navigator — unit-tested with stubbed globals.
  */
+/**
+ * @param {{ title: string, text: string }} payload
+ * @returns {Promise<'shared' | 'copied' | 'cancelled' | 'unavailable'>}
+ */
 export async function shareText({ title, text }) {
-  const nav = typeof navigator !== 'undefined' ? navigator : {};
-  if (typeof nav.share === 'function') {
+  const nav = typeof navigator !== 'undefined' ? navigator : undefined;
+  if (nav && typeof nav.share === 'function') {
     try {
       await nav.share({ title, text });
       return 'shared';
     } catch (err) {
       // User cancelled the share sheet — not an error, and not a copy.
-      if (err && /** @type {any} */ (err).name === 'AbortError') return 'cancelled';
+      if (err instanceof Error && err.name === 'AbortError') return 'cancelled';
     }
   }
   try {
-    if (nav.clipboard && typeof nav.clipboard.writeText === 'function') {
+    if (nav?.clipboard && typeof nav.clipboard.writeText === 'function') {
       await nav.clipboard.writeText(text);
       return 'copied';
     }
@@ -27,7 +31,13 @@ export async function shareText({ title, text }) {
   return 'unavailable';
 }
 
-/** One-line summary of a transfer proposal, used for share + clipboard. */
+/**
+ * One-line summary of a transfer proposal, used for share + clipboard.
+ * @param {import('../services/types.js').ProposalRow} p
+ * @param {string} travelLabel
+ * @param {string} expiryDate
+ * @returns {string}
+ */
 export function proposalShareText(p, travelLabel, expiryDate) {
   return (
     `MediStock transfer ${p.id}: ${p.qty} units of ${p.medicineName} from ` +

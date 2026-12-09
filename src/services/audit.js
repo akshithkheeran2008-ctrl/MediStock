@@ -9,25 +9,46 @@ import { sha256 } from '../utils/crypto.js';
 
 export const GENESIS_HASH = '0'.repeat(64);
 
+/**
+ * @param {string} prevHash
+ * @param {import('./types.js').AuditEntryFields} fields
+ * @returns {string}
+ */
 export function hashEntry(prevHash, fields) {
   return sha256(prevHash + JSON.stringify(fields));
 }
 
+/**
+ * @param {string} prevHash
+ * @param {import('./types.js').AuditEntryFields} fields
+ * @returns {import('./types.js').AuditEntry}
+ */
 export function createEntry(prevHash, { id, ts, actor, action, target, type }) {
   const fields = { id, ts, actor, action, target, type };
   const hash = hashEntry(prevHash, fields);
   return { ...fields, prevHash, hash };
 }
 
+/**
+ * @param {import('./types.js').AuditEntry[]} log
+ * @param {import('./types.js').AuditEntryFields} fields
+ * @returns {import('./types.js').AuditEntry[]}
+ */
 export function appendEntry(log, fields) {
-  const prev = log.length ? log[log.length - 1].hash : GENESIS_HASH;
+  const previousEntry = log[log.length - 1];
+  const prev = previousEntry ? previousEntry.hash : GENESIS_HASH;
   return [...log, createEntry(prev, fields)];
 }
 
+/**
+ * @param {import('./types.js').AuditEntry[]} log
+ * @returns {import('./types.js').AuditVerification}
+ */
 export function verifyChain(log) {
   let prev = GENESIS_HASH;
   for (let i = 0; i < log.length; i++) {
     const e = log[i];
+    if (!e) return { intact: false, brokenIndex: i, reason: 'Audit entry is missing.' };
     if (e.prevHash !== prev) {
       return {
         intact: false,
@@ -59,7 +80,12 @@ export function verifyChain(log) {
 // so the seeded log is identical on every load.
 const BASE_TS = Date.UTC(2026, 11, 7, 6, 0, 0);
 
+/**
+ * @param {{ stockouts: import('./types.js').StockoutRow[], proposals: import('./types.js').ProposalRow[], procurement: import('./types.js').ProcurementRow[] }} input
+ * @returns {import('./types.js').AuditEntry[]}
+ */
 export function buildInitialLog({ stockouts, proposals, procurement }) {
+  /** @type {import('./types.js').AuditEntry[]} */
   let log = [];
   let n = 0;
   const nextId = () => `MS-${String(++n).padStart(4, '0')}`;
@@ -77,7 +103,7 @@ export function buildInitialLog({ stockouts, proposals, procurement }) {
     id: nextId(),
     ts: nextTs(),
     actor: 'System',
-    action: 'Inventory snapshot loaded — 6 facilities, 15 medicines, 81 stock records',
+    action: `Inventory snapshot loaded — ${new Set(stockouts.map((row) => row.facilityId)).size} facilities, ${new Set(stockouts.map((row) => row.medicineId)).size} medicines, ${stockouts.length} stock records`,
     target: 'Inventory',
     type: 'system'
   });

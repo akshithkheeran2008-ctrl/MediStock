@@ -6,11 +6,19 @@
  * the other pages show.
  */
 import { riskBand, daysToStockout } from './core.js';
+import { ENGINE_POLICY } from '../constants/policy.js';
 import { medicineById } from '../data/index.js';
 
 /**
+ * @typedef {object} CompareData
+ * @property {import('./types.js').StockoutRow[]} stockouts
+ * @property {import('./types.js').ExpiryRow[]} expiry
+ * @property {import('./types.js').ProposalRow[]} proposals
+ */
+
+/**
  * Summarise one facility for a side-by-side comparison.
- * @param data - { stockouts, expiry, proposals }
+ * @param {CompareData} data
  * @param {string} facilityId
  */
 export function facilitySummary(data, facilityId) {
@@ -24,33 +32,34 @@ export function facilitySummary(data, facilityId) {
     predicted: rows.filter((r) => r.band === 'CRITICAL' || r.band === 'HIGH').length,
     expiringBatches: exp.length,
     wastageValue: Math.round(exp.reduce((sum, e) => sum + e.wastageValue, 0)),
-    transfersOut: proposals.filter(
-      (p) => p.fromFacilityId === facilityId && p.status === 'PENDING'
-    ).length,
-    transfersIn: proposals.filter(
-      (p) => p.toFacilityId === facilityId && p.status === 'PENDING'
-    ).length
+    transfersOut: proposals.filter((p) => p.fromFacilityId === facilityId && p.status === 'PENDING')
+      .length,
+    transfersIn: proposals.filter((p) => p.toFacilityId === facilityId && p.status === 'PENDING')
+      .length
   };
 }
 
 /**
  * Compare two facilities, medicine by medicine: stock, days of cover and
  * risk band at each side, and which side is worse off for that medicine.
- * @param data - { stockouts, expiry, proposals }
+ * @param {CompareData} data
  * @param {string} facilityAId
  * @param {string} facilityBId
  */
 export function compareFacilities(data, facilityAId, facilityBId) {
   const { stockouts } = data;
+  /** @type {Map<string, import('./types.js').StockoutRow>} */
   const byPair = new Map();
   for (const r of stockouts) byPair.set(`${r.facilityId}-${r.medicineId}`, r);
+  /** @type {Array<{ medicineId: string, medicineName: string, category: string, a: { stock: number, days: number, band: import('./types.js').RiskBand } | null, b: { stock: number, days: number, band: import('./types.js').RiskBand } | null, worse: string }>} */
   const rows = [];
   for (const med of medicineList(stockouts)) {
     const a = byPair.get(`${facilityAId}-${med.medicineId}`) || null;
     const b = byPair.get(`${facilityBId}-${med.medicineId}`) || null;
     let worse = 'tie';
     if (a && b) worse = a.days < b.days ? 'A' : b.days < a.days ? 'B' : 'tie';
-    else if (a) worse = 'B'; // missing side has no stock record — treat as worse
+    else if (a)
+      worse = 'B'; // missing side has no stock record — treat as worse
     else if (b) worse = 'A';
     rows.push({
       medicineId: med.medicineId,
@@ -74,7 +83,12 @@ export function compareFacilities(data, facilityAId, facilityBId) {
   };
 }
 
+/**
+ * @param {import('./types.js').StockoutRow[]} stockouts
+ * @returns {Array<{ medicineId: string, medicineName: string, category: string }>}
+ */
 function medicineList(stockouts) {
+  /** @type {Map<string, { medicineId: string, medicineName: string, category: string }>} */
   const seen = new Map();
   for (const r of stockouts) {
     if (!seen.has(r.medicineId)) {
@@ -93,14 +107,18 @@ function medicineList(stockouts) {
  * cover, risk band and expiry risk at each facility. Facilities that do not
  * stock the medicine appear as "not stocked" — a comparison must show both
  * sides, like a diff.
- * @param data - { stockouts, expiry }
+ * @param {{ stockouts: import('./types.js').StockoutRow[], expiry: import('./types.js').ExpiryRow[] }} data
  * @param {string} medicineId
  */
 export function compareMedicine(data, medicineId) {
   const { stockouts, expiry } = data;
   const med = medicineById(medicineId);
   // Every facility in the snapshot, whether or not it stocks this medicine.
+  // Pair and expiry indexes avoid repeated linear scans for each facility.
+  /** @type {Map<string, { facilityId: string, facilityName: string, facilityFullName: string }>} */
   const facilityMap = new Map();
+  /** @type {Map<string, import('./types.js').StockoutRow>} */
+  const stockoutByPair = new Map();
   for (const r of stockouts) {
     if (!facilityMap.has(r.facilityId)) {
       facilityMap.set(r.facilityId, {
@@ -109,17 +127,32 @@ export function compareMedicine(data, medicineId) {
         facilityFullName: r.facilityFullName
       });
     }
+    stockoutByPair.set(`${r.facilityId}|${r.medicineId}`, r);
+  }
+  /** @type {Map<string, import('./types.js').ExpiryRow[]>} */
+  const expiryByPair = new Map();
+  for (const row of expiry) {
+    const key = `${row.facilityId}|${row.medicineId}`;
+    const existing = expiryByPair.get(key);
+    if (existing) existing.push(row);
+    else expiryByPair.set(key, [row]);
   }
   const rows = [...facilityMap.values()].map((fac) => {
-    const r = stockouts.find(
-      (x) => x.medicineId === medicineId && x.facilityId === fac.facilityId
-    );
+    const r = stockoutByPair.get(`${fac.facilityId}|${medicineId}`);
     if (!r) {
-      return { ...fac, stocked: false };
+      return {
+        ...fac,
+        stocked: false,
+        stock: 0,
+        avgDaily: 0,
+        days: Infinity,
+        band: /** @type {import('./types.js').RiskBand} */ ('LOW'),
+        stockoutDate: '',
+        atRiskQty: 0,
+        wastageValue: 0
+      };
     }
-    const atRisk = expiry.filter(
-      (e) => e.medicineId === medicineId && e.facilityId === r.facilityId
-    );
+    const atRisk = expiryByPair.get(`${r.facilityId}|${medicineId}`) ?? [];
     return {
       ...fac,
       stocked: true,
@@ -149,19 +182,18 @@ export function compareMedicine(data, medicineId) {
 /**
  * What changes if a transfer proposal is approved: days of cover and risk
  * band at the destination (stock + qty) and at the source (stock - qty),
- * plus the source surplus above its 30-day buffer before and after.
+ * plus the source surplus above its donor buffer before and after.
  * Pure arithmetic on the same stockout rows the engine produced.
- * @param data - { stockouts }
- * @param {{ id: string, medicineId: string, medicineName: string, fromFacilityId: string, toFacilityId: string, qty: number }} proposal - a proposal row from matchRedistribution
+ * @param {{ stockouts: import('./types.js').StockoutRow[] }} data
+ * @param {import('./types.js').ProposalRow} proposal
  */
 export function transferImpact(data, proposal) {
   const { stockouts } = data;
-  const dest = stockouts.find(
-    (r) => r.facilityId === proposal.toFacilityId && r.medicineId === proposal.medicineId
+  const stockoutByPair = new Map(
+    stockouts.map((row) => [`${row.facilityId}|${row.medicineId}`, row])
   );
-  const src = stockouts.find(
-    (r) => r.facilityId === proposal.fromFacilityId && r.medicineId === proposal.medicineId
-  );
+  const dest = stockoutByPair.get(`${proposal.toFacilityId}|${proposal.medicineId}`);
+  const src = stockoutByPair.get(`${proposal.fromFacilityId}|${proposal.medicineId}`);
   /** @type {{ facilityName: string, daysBefore: number, bandBefore: string, daysAfter: number, bandAfter: string } | null} */
   let destination = null;
   if (dest) {
@@ -184,8 +216,10 @@ export function transferImpact(data, proposal) {
       bandBefore: src.band,
       daysAfter,
       bandAfter: riskBand(daysAfter),
-      surplusBefore: Math.floor(src.stock - 30 * src.avgDaily),
-      surplusAfter: Math.floor(src.stock - proposal.qty - 30 * src.avgDaily)
+      surplusBefore: Math.floor(src.stock - ENGINE_POLICY.donorBufferDays * src.avgDaily),
+      surplusAfter: Math.floor(
+        src.stock - proposal.qty - ENGINE_POLICY.donorBufferDays * src.avgDaily
+      )
     };
   }
   return {

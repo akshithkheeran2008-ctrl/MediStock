@@ -14,6 +14,7 @@
 
 import { mulberry32 } from '../services/core.js';
 
+/** @type {import('../services/types.js').Facility[]} */
 export const FACILITIES = [
   {
     id: 'FAC-A',
@@ -71,6 +72,7 @@ export const FACILITIES = [
   }
 ];
 
+/** @type {import('../services/types.js').Medicine[]} */
 export const MEDICINES = [
   {
     id: 'MED-PAR',
@@ -199,16 +201,28 @@ export const MEDICINES = [
 // A zero-sum delta pattern (6-day cycle, repeated 5x) keeps the mean exact
 // while showing realistic day-to-day variation. All values are multiples of
 // 0.25, so the mean is exact in floating point too.
+/**
+ * @param {number} avg
+ * @returns {number[]}
+ */
 export function historyFor(avg) {
   const step = Math.max(0, Math.min(0.5, Math.floor(avg * 0.4 * 4) / 4));
   const mult = [1, -1, 0.5, -0.5, 1, -1];
   const out = [];
   for (let i = 0; i < 30; i++) {
-    out.push(Math.round((avg + mult[i % 6] * step) * 4) / 4);
+    out.push(Math.round((avg + (mult[i % 6] ?? 0) * step) * 4) / 4);
   }
   return out;
 }
 
+/**
+ * @param {string} facilityId
+ * @param {string} medicineId
+ * @param {number} stock
+ * @param {number} avg
+ * @param {import('../services/types.js').InventoryBatch[]} batches
+ * @returns {import('../services/types.js').StockRecord}
+ */
 function row(facilityId, medicineId, stock, avg, batches) {
   return { facilityId, medicineId, stock, history: historyFor(avg), batches };
 }
@@ -265,8 +279,8 @@ function generatedRows() {
       // Surplus stock gets a near-expiry batch so expiry risk shows up.
       const expiry1 =
         targetDays > 30
-          ? nearExpiry[Math.floor(rand() * nearExpiry.length)]
-          : farExpiry[Math.floor(rand() * farExpiry.length)];
+          ? (nearExpiry[Math.floor(rand() * nearExpiry.length)] ?? 28)
+          : (farExpiry[Math.floor(rand() * farExpiry.length)] ?? 90);
       const batches = [
         { batchId: `${fac.code}-${med.code}-1`, qty: batch1Qty, expiryDays: expiry1 }
       ];
@@ -283,12 +297,40 @@ function generatedRows() {
   return rows;
 }
 
+/** @type {import('../services/types.js').StockRecord[]} */
 export const STOCK = [...TRIO_ROWS, ...generatedRows()];
 
+// The shipped dataset is a deterministic demo snapshot. Freeze it so UI or
+// engine code cannot accidentally mutate the source of truth at runtime.
+for (const facility of FACILITIES) Object.freeze(facility);
+for (const medicine of MEDICINES) Object.freeze(medicine);
+for (const record of STOCK) {
+  for (const batch of record.batches) Object.freeze(batch);
+  Object.freeze(record.batches);
+  Object.freeze(record.history);
+  Object.freeze(record);
+}
+Object.freeze(FACILITIES);
+Object.freeze(MEDICINES);
+Object.freeze(STOCK);
+
+// Map indexes keep repeated facility/medicine resolution O(1), matching the
+// reference project's indexed-engine practice without changing any result.
+const FACILITY_INDEX = new Map(FACILITIES.map((facility) => [facility.id, facility]));
+const MEDICINE_INDEX = new Map(MEDICINES.map((medicine) => [medicine.id, medicine]));
+
+/**
+ * @param {string} id
+ * @returns {import('../services/types.js').Facility | undefined}
+ */
 export function facilityById(id) {
-  return FACILITIES.find((f) => f.id === id);
+  return FACILITY_INDEX.get(id);
 }
 
+/**
+ * @param {string} id
+ * @returns {import('../services/types.js').Medicine | undefined}
+ */
 export function medicineById(id) {
-  return MEDICINES.find((m) => m.id === id);
+  return MEDICINE_INDEX.get(id);
 }

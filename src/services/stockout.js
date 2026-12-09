@@ -4,20 +4,28 @@
  * days-to-stockout = current stock / average daily consumption (mean of the
  * 30-day history). Risk bands are documented in core.js.
  */
-import { mean, daysToStockout, riskBand, addDays, SIM_DATE } from './core.js';
+import { mean, daysToStockout, riskBand, addDays, SIM_DATE, RISK_BANDS } from './core.js';
+import { ENGINE_POLICY } from '../constants/policy.js';
 import { facilityById, medicineById } from '../data/index.js';
 
+/**
+ * @param {import('./types.js').StockRecord[]} stock
+ * @returns {import('./types.js').StockoutRow[]}
+ */
 export function analyseStockouts(stock) {
+  /** @type {import('./types.js').StockoutRow[]} */
   const rows = [];
-  for (const s of stock) {
-    const avgDaily = mean(s.history);
+  for (const s of Array.isArray(stock) ? stock : []) {
+    const history = Array.isArray(s.history) ? s.history : [];
+    const avgDaily = mean(history);
     const days = daysToStockout(s.stock, avgDaily);
     const band = riskBand(days);
     const med = medicineById(s.medicineId);
     const fac = facilityById(s.facilityId);
     if (!fac || !med) continue; // every stock row references a known facility + medicine
-    const last7 = mean(s.history.slice(-7));
-    const prev7 = mean(s.history.slice(-14, -7));
+    const trendWindow = ENGINE_POLICY.trendWindowDays;
+    const last7 = mean(history.slice(-trendWindow));
+    const prev7 = mean(history.slice(-trendWindow * 2, -trendWindow));
     const trendPct = prev7 > 0 ? ((last7 - prev7) / prev7) * 100 : 0;
     const stockoutDate = addDays(SIM_DATE, Math.floor(days));
     const explanation =
@@ -27,10 +35,10 @@ export function analyseStockouts(stock) {
       (band === 'CRITICAL'
         ? `Only ${Math.floor(days)} days of cover remain; immediate action is required.`
         : band === 'HIGH'
-          ? `Cover is under 10 days; a transfer or order must be placed now.`
+          ? `Cover is under ${RISK_BANDS.HIGH} days; a transfer or order must be placed now.`
           : band === 'MEDIUM'
-            ? `Cover is under 20 days; plan replenishment within the week.`
-            : `Cover is comfortable at more than 20 days.`);
+            ? `Cover is under ${RISK_BANDS.MEDIUM} days; plan replenishment within the week.`
+            : `Cover is comfortable at more than ${RISK_BANDS.MEDIUM} days.`);
     rows.push({
       facilityId: s.facilityId,
       medicineId: s.medicineId,
@@ -44,7 +52,7 @@ export function analyseStockouts(stock) {
       band,
       stockoutDate,
       trendPct,
-      history: s.history,
+      history,
       leadTimeDays: med.leadTimeDays,
       unitCost: med.unitCost,
       explanation

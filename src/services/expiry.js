@@ -6,17 +6,67 @@
  * Wastage value = at-risk qty x unit cost.
  */
 import { mean, addDays, SIM_DATE } from './core.js';
+import { ENGINE_POLICY } from '../constants/policy.js';
 import { facilityById, medicineById } from '../data/index.js';
 
+/**
+ * Index shortage rows by medicine once, preserving stockout order.
+ * @param {import('./types.js').StockoutRow[]} stockouts
+ * @returns {Map<string, import('./types.js').StockoutRow[]>}
+ */
+function buildShortageIndex(stockouts) {
+  /** @type {Map<string, import('./types.js').StockoutRow[]>} */
+  const shortagesByMedicine = new Map();
+  for (const row of Array.isArray(stockouts) ? stockouts : []) {
+    if (row.band !== 'CRITICAL' && row.band !== 'HIGH') continue;
+    const existing = shortagesByMedicine.get(row.medicineId);
+    if (existing) existing.push(row);
+    else shortagesByMedicine.set(row.medicineId, [row]);
+  }
+  return shortagesByMedicine;
+}
+
+/**
+ * @param {{ atRiskQty: number, expiryDays: number, qty: number, projectedConsumption: number, facilityName: string, medicineName: string, shortage: import('./types.js').StockoutRow | undefined }} input
+ * @returns {{ action: import('./types.js').ExpiryAction, reason: string }}
+ */
+function describeExpiryAction(input) {
+  const { atRiskQty, expiryDays, qty, projectedConsumption, facilityName, medicineName, shortage } =
+    input;
+  if (atRiskQty > 0 && shortage) {
+    return {
+      action: 'Redistribute',
+      reason: `${atRiskQty} units will expire before ${facilityName} can use them, and ${shortage.facilityName} is short of ${medicineName} — move the stock instead of wasting it.`
+    };
+  }
+  if (atRiskQty > 0) {
+    return {
+      action: 'Use first (FEFO)',
+      reason: `${atRiskQty} units risk expiry in ${expiryDays} days. Dispense this batch first and hold new receipts behind it.`
+    };
+  }
+  return {
+    action: 'No action',
+    reason: `Projected consumption of ${Math.round(projectedConsumption)} units covers the ${qty}-unit batch before it expires in ${expiryDays} days.`
+  };
+}
+
+/**
+ * @param {import('./types.js').StockRecord[]} stock
+ * @param {import('./types.js').StockoutRow[]} stockouts
+ * @returns {import('./types.js').ExpiryRow[]}
+ */
 export function analyseExpiry(stock, stockouts) {
+  /** @type {import('./types.js').ExpiryRow[]} */
   const rows = [];
-  for (const s of stock) {
-    const avgDaily = mean(s.history);
+  const shortagesByMedicine = buildShortageIndex(stockouts);
+  for (const s of Array.isArray(stock) ? stock : []) {
+    const avgDaily = mean(Array.isArray(s.history) ? s.history : []);
     const med = medicineById(s.medicineId);
     const fac = facilityById(s.facilityId);
     if (!fac || !med) continue; // every stock row references a known facility + medicine
-    for (const b of s.batches) {
-      if (b.expiryDays > 30) continue;
+    for (const b of Array.isArray(s.batches) ? s.batches : []) {
+      if (!Number.isFinite(b.expiryDays) || b.expiryDays > ENGINE_POLICY.expiryWindowDays) continue;
       // Defensive: a bad record never produces a negative at-risk quantity.
       const qty = Math.max(0, b.qty);
       const expiryDays = Math.max(0, b.expiryDays);
@@ -24,24 +74,18 @@ export function analyseExpiry(stock, stockouts) {
       const atRiskQty = Math.max(0, Math.round((qty - projectedConsumption) * 100) / 100);
       const wastageValue = Math.round(atRiskQty * med.unitCost * 100) / 100;
       // Is there a facility facing a shortage of this same medicine?
-      const shortage = stockouts.find(
-        (r) =>
-          r.medicineId === s.medicineId &&
-          r.facilityId !== s.facilityId &&
-          (r.band === 'CRITICAL' || r.band === 'HIGH')
+      const shortage = (shortagesByMedicine.get(s.medicineId) ?? []).find(
+        (r) => r.facilityId !== s.facilityId
       );
-      let action;
-      let reason;
-      if (atRiskQty > 0 && shortage) {
-        action = 'Redistribute';
-        reason = `${atRiskQty} units will expire before ${fac.name} can use them, and ${shortage.facilityName} is short of ${med.name} — move the stock instead of wasting it.`;
-      } else if (atRiskQty > 0) {
-        action = 'Use first (FEFO)';
-        reason = `${atRiskQty} units risk expiry in ${expiryDays} days. Dispense this batch first and hold new receipts behind it.`;
-      } else {
-        action = 'No action';
-        reason = `Projected consumption of ${Math.round(projectedConsumption)} units covers the ${qty}-unit batch before it expires in ${expiryDays} days.`;
-      }
+      const { action, reason } = describeExpiryAction({
+        atRiskQty,
+        expiryDays,
+        qty,
+        projectedConsumption,
+        facilityName: fac.name,
+        medicineName: med.name,
+        shortage
+      });
       rows.push({
         facilityId: s.facilityId,
         medicineId: s.medicineId,

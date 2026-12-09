@@ -2,6 +2,16 @@
  * Navigation item configurations and route metadata.
  */
 
+/**
+ * @typedef {object} NavItem
+ * @property {string} id
+ * @property {string} label
+ * @property {string} icon
+ * @property {string | null} badge
+ * @property {boolean} [hideFromNav]
+ */
+
+/** @type {NavItem[]} */
 export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Command Center', icon: 'LayoutDashboard', badge: null },
   { id: 'stockouts', label: 'Stockout Intelligence', icon: 'TrendingDown', badge: null },
