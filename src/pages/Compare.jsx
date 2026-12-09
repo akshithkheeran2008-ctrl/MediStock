@@ -1,5 +1,4 @@
 import React, { useMemo, useState } from 'react';
-import PropTypes from 'prop-types';
 import { GitCompareArrows, ArrowRight, ArrowLeftRight } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
@@ -30,7 +29,6 @@ function BandBadge({ band }) {
     </span>
   );
 }
-BandBadge.propTypes = { band: PropTypes.string.isRequired };
 
 function Select({ label, value, onChange, options }) {
   return (
@@ -50,14 +48,6 @@ function Select({ label, value, onChange, options }) {
     </label>
   );
 }
-Select.propTypes = {
-  label: PropTypes.string.isRequired,
-  value: PropTypes.string.isRequired,
-  onChange: PropTypes.func.isRequired,
-  options: PropTypes.arrayOf(
-    PropTypes.shape({ value: PropTypes.string.isRequired, label: PropTypes.string.isRequired })
-  ).isRequired
-};
 
 function SummaryCard({ name, fullName, summary }) {
   const stats = [
@@ -83,11 +73,6 @@ function SummaryCard({ name, fullName, summary }) {
     </div>
   );
 }
-SummaryCard.propTypes = {
-  name: PropTypes.string.isRequired,
-  fullName: PropTypes.string.isRequired,
-  summary: PropTypes.object.isRequired
-};
 
 function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
   const comp = useMemo(
@@ -195,14 +180,6 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
     </div>
   );
 }
-FacilitiesMode.propTypes = {
-  data: PropTypes.object.isRequired,
-  facilities: PropTypes.array.isRequired,
-  facilityA: PropTypes.string.isRequired,
-  facilityB: PropTypes.string.isRequired,
-  onA: PropTypes.func.isRequired,
-  onB: PropTypes.func.isRequired
-};
 
 function MedicineMode({ data, medicines, medicineId, onMedicine }) {
   const comp = useMemo(() => compareMedicine(data, medicineId), [data, medicineId]);
@@ -269,12 +246,6 @@ function MedicineMode({ data, medicines, medicineId, onMedicine }) {
     </div>
   );
 }
-MedicineMode.propTypes = {
-  data: PropTypes.object.isRequired,
-  medicines: PropTypes.array.isRequired,
-  medicineId: PropTypes.string.isRequired,
-  onMedicine: PropTypes.func.isRequired
-};
 
 function TransferMode({ data, pending, proposalId, onProposal, onReview }) {
   const selected = pending.find((p) => p.id === proposalId) || pending[0] || null;
@@ -375,13 +346,6 @@ function TransferMode({ data, pending, proposalId, onProposal, onReview }) {
     </div>
   );
 }
-TransferMode.propTypes = {
-  data: PropTypes.object.isRequired,
-  pending: PropTypes.array.isRequired,
-  proposalId: PropTypes.string.isRequired,
-  onProposal: PropTypes.func.isRequired,
-  onReview: PropTypes.func.isRequired
-};
 
 export default function Compare() {
   const { stockouts, expiry, proposals, facilities, medicines } = useSupply();

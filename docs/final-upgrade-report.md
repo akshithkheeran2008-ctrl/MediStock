@@ -1,108 +1,110 @@
-# MediStock Final Engineering Excellence Upgrade — Evidence Report
+# MediStock Final Upgrade — Verification Report
 
-Date: 2026-12-09. All data remains simulated demo data. No GitHub push or
-commit was made for this upgrade; delivery is a single-commit ZIP package
-for the owner to push once from their own machine.
+Date: 2026-12-09. All data remains simulated demo data. Live demo:
+https://medistock-akshith.vercel.app/ · Repository:
+https://github.com/akshithkheeran2008-ctrl/MediStock
 
-## Features implemented
+This report covers the cumulative final upgrades. No evaluator score is
+promised or fabricated; every number below was measured locally.
+
+## What was built
 
 1. **Inventory transaction engine** (`src/services/transactions.js`)
-   - Atomic execution on a cloned inventory; failures return the original
-     inventory unchanged.
-   - Validates proposal, PENDING status, positive integer quantity,
-     donor/receiver records, donor stock and batch totals before mutation.
-   - FEFO batch allocation preserving batch quantities and expiry; receiver
-     batch ids are unique (`<source>-TX-<proposal>`, de-duplicated).
-   - Duplicate execution blocked by proposal id and transfer signature;
-     negative inventory and batch-total mismatch are post-condition failures.
-   - Structured result with allocations and audit event data.
-   - Wired into `useSupplyState`: Approve actually moves donor/receiver
-     stock (TRF-004: Facility B Medicine X 100→79, Facility A 5→26) and
-     stockout/expiry/redistribution/procurement/decisions/KPIs recalculate
-     (critical 15→14). Deny moves no stock and is not re-offered.
-     Duplicate/invalid approval shows an error toast and mutates nothing.
-   - Seeded baseline remains frozen; worked example unchanged before any
-     transaction (Facility A Medicine X 4.0 days, TRF-004 21 units B→A).
+   - Atomic transfer execution on cloned inventory, FEFO batch allocation
+     preserving expiry, duplicate blocking, negative-inventory prevention,
+     structured errors, audit data, full recalculation after approval.
+   - TRF-004: Facility B Medicine X 100→79, Facility A 5→26, critical
+     count 15→14. Deny moves no stock.
 
-2. **Scenario simulation** (`src/services/simulation.js`, `#/simulation`)
-   - Demand increase/decrease %, shipment delay days, expiry wave,
-     facility stockout, emergency procurement units, redistribution impact.
-   - Deep-clone only; tests deep-compare the original dataset after every
-     scenario type. Baseline vs simulated table: critical/high/predicted
-     stockouts, expiring batches, wastage, transfer requirements,
-     procurement recommendations and cost. Accessible labelled controls,
-     live-region announcement.
+2. **Scenario simulation** (`#/simulation`) and **supply network**
+   (`#/network`, accessible SVG + mobile list fallback). Simulations
+   deep-clone and never mutate the original dataset.
 
-3. **Supply network visualization** (`#/network`)
-   - Accessible SVG: facility nodes from lat/lng, pending transfer routes,
-     risk colour plus text status, shortage/surplus indicators.
-   - Keyboard-operable facility buttons with `aria-pressed`, detail panel,
-     mobile list fallback. Sidebar + mobile More-sheet entries added.
+3. **Backend (implemented locally, not deployed)** — `backend/`
+   (Node built-ins only): scrypt login, HMAC session tokens, admin /
+   operator / viewer RBAC, SQLite persistence, atomic transfer
+   approval/denial, hash-chained audit. Hardened 2026-12-09: dummy scrypt
+   verification for unknown users, login-attempt pruning, session-token
+   role/lifetime validation, production rejection of demo seed passwords.
+   The frontend demo does not call the backend yet.
 
-4. **Testing**
-   - 24 new tests in `tests/final-upgrade.test.jsx` (transactions,
-     duplicate/insufficient/invalid, batch preservation, recalculation,
-     approve/deny wiring, simulation non-mutation and each scenario,
-     network rendering/keyboard selection, backend env/RBAC contracts).
-   - Playwright config + `e2e/medistock.spec.js` + `e2e/responsive.spec.js`
-     and `npm run test:e2e`. See E2E status below — not faked.
+4. **MediStock Assistant chatbot** (commits `698bc8c`, `d07cf13`)
+   - Floating panel on every page; deterministic answers computed from
+     live engine data — critical stockouts, expiry/wastage, pending
+     transfers, procurement cost, medicine/facility status, and decision
+     explanations ("Why TRF-004?"). No external AI service or API key.
+   - Escape closes the panel and returns focus; 44px suggestion chips.
 
-5. **CI/CD** (`.github/workflows/ci.yml`)
-   - Quality job: `npm ci`, lint, typecheck, engine check, coverage gate,
-     production build, bundle budget.
-   - E2E job: Playwright Chromium install + `npm run test:e2e`.
-   - YAML validated by parsing. `package-lock.json` is included in the ZIP
-     so `npm ci` works.
+5. **Six-parameter hackathon upgrade** (commit `670c894`)
+   - Safety stock `z·σ·√leadTime` (z = 1.65, 95% service level), reorder
+     points and below-reorder flags on stockout and procurement rows.
+   - Proposals carry transport hours, destination cover after transfer,
+     safety stock and reorder point; projected impact reports arrival
+     feasibility and total transport time.
+   - Chatbot brain refactored into intent handlers; duplicated helpers
+     and dead code removed.
 
-6. **Backend (implemented locally, not deployed)**
-   - `backend/` (Node built-ins only): authenticated JSON API, scrypt
-     password hashing, HMAC session tokens, server-side RBAC
-     (admin/operator/viewer), persistent SQLite inventory/batches/
-     transfers/audit, atomic FEFO transfer approval with duplicate
-     blocking, input validation, env validation. Seeded from the simulated
-     dataset; frontend demo unchanged. See `docs/production-readiness.md`.
-   - `docs/production-readiness.md` + tested `src/backend/contracts.js`
-     remain as the design contract.
+6. **Transport feasibility classification** (latest change)
+   - Every proposal is explicitly `FEASIBLE` or `LATE`, with
+     `arrivalMarginHours` (negative = arrives after the stockout).
+   - Donor selection prefers a feasible donor over an earlier-expiring
+     late donor; a late proposal is kept only as a clearly labelled
+     late alternative (reason text, Redistribution badge, chatbot
+     explanation), never silently presented as timely.
+   - Projected impact distinguishes `feasibleTransfers` from
+     `lateTransfers`.
+   - Shipped data: **23 proposals — 23 feasible, 0 late**; KPIs and
+     proposal count unchanged. Synthetic tests cover feasible-donor
+     preference and the late-only case.
+   - Bundle headroom recovered by removing runtime PropTypes from the
+     remaining components (JSDoc types instead); no budget raise.
 
-## Verification results (exact, measured locally)
+## Verification results (exact, measured locally 2026-12-09)
 
-- `npm run verify`: **passed** — engine check 23/23 (81 stockout rows,
-  26 expiry rows, 23 proposals, 50 procurement rows, 58 audit entries),
-  **147/147 tests, 11 files**, lint **0 errors / 25 warnings**,
-  typecheck passed, production build passed, bundle budget passed.
-- `npm run test:coverage`: **passed** — statements **85.41%**, branches
-  **72.17%**, functions **82.40%**, lines **86.97%** (147/147 tests).
-- `npm run benchmark`: `analyseAll` 81 records **6.393 ms/run** (100 runs);
-  8,100 replicated records **739.806 ms/run** (5 runs).
-- Bundle: **125.4 KB gzip total**, largest chunk **65.7 KB gzip**.
-  The total budget was deliberately raised 125→128 KB in
-  `scripts/check-bundle-budget.mjs` after adding two pages and the
-  transaction engine (measured 125.5 KB before final trims); the
-  largest-chunk budget is unchanged. This is documented in the script,
-  not hidden.
+- `npm run verify`: **passed** — engine check ALL CHECKS PASSED
+  (81 stockout rows, 26 expiry rows, 23 proposals, 50 procurement rows,
+  58 audit entries), **175/175 tests, 14 files** (backend tests
+  included), lint **0 errors / 28 warnings**, typecheck passed,
+  production build passed, bundle budget passed.
+- `npm run test:coverage`: **passed** — statements **86.33%**,
+  branches **73.61%**, functions **84.15%**, lines **87.83%**.
+- `npm run benchmark`: `analyseAll` 81 records **6.434 ms/run**
+  (100 runs); 8,100 replicated records **738.259 ms/run** (5 runs).
+- Bundle: **127.6 KB gzip total** (budget 128 KB), largest chunk
+  **65.7 KB gzip** (budget 85 KB).
 
-## E2E status (honest)
+## Medicine X scenario (end to end)
 
-Playwright `@playwright/test` is installed as a devDependency and specs are
-ready for CI. Local Chromium download in this VM failed twice (server closed the
-connection; ~90% of 199.3 MiB on the first attempt, timeout on retry),
-consistent with earlier findings that
-real-browser E2E is not viable in this environment. **E2E did not run
-locally and no pass is claimed.** CI installs Chromium and runs the specs.
+Facility A: 5 units, 4.0 days cover, CRITICAL, below reorder point.
+TRF-004 proposes 21 units from Facility B (37 km, about 0.9 h transport,
+FEASIBLE, arriving about 95.1 h before the stockout); approving it moves
+A 5→26 (20.8 days, LOW) and B 100→79, critical count 15→14, and a
+duplicate approval is blocked.
+
+## E2E and CI status (honest)
+
+- Playwright specs exist (7 tests, 2 files) but **were not executed
+  locally** — no Chromium is available in this environment and the
+  download fails. No Playwright pass is claimed. Live-site browser
+  scenarios (boot, approve/deny, simulation, network, pagination,
+  search, chatbot) were executed against the deployed demo separately.
+- `.github/workflows/ci.yml` exists locally but is **not in the GitHub
+  repository tree** (the integration cannot write workflow files).
+  GitHub reports **zero workflow runs**; **CI is not active** until the
+  owner adds the file via the web UI or a normal git push.
 
 ## Remaining defects and limitations
 
-- Lint warnings: 25 (0 errors) — long page components and complexity in
-  validation/transaction/simulation functions, consistent with existing
-  page warnings.
-- Backend exists locally but is not deployed; no managed identity
-  provider, hosted database/backups, TLS, or penetration testing yet.
-  Demo seed passwords must be replaced via env vars for shared use.
+- 4 PWA icon PNGs exist locally but are not on GitHub (binary push
+  blocked); owner upload to `public/icons/` still pending, so PWA
+  installability is incomplete. No real-phone PWA test yet.
+- Backend is local-only: not deployed, no TLS, managed identity
+  provider, hosted database/backups, or penetration testing. Demo seed
+  passwords must be replaced via env vars for shared use.
+- Lint warnings: 28 (0 errors) — long page components and complexity.
+- `glob@11.1.0` transitive build-time advisories remain (via workbox;
+  see SECURITY.md).
 - Frontend audit chain is tamper-evident, not tamper-proof; demo state
   resets on refresh. Backend audit events persist in SQLite.
-- `.github/workflows/ci.yml` exists in the package but is not yet in the
-  GitHub repository tree: the API integration cannot write workflow
-  files, so the owner must add it via the web UI or a normal git push.
-- `glob@11.1.0` build-time advisories remain (see SECURITY.md).
-- Real-phone PWA test still not done; icons are included in the ZIP.
-- No evaluator score is promised or fabricated.
+- Bundle headroom is about 0.4 KB gzip; new features need offsetting
+  trims or a deliberate, documented budget raise.

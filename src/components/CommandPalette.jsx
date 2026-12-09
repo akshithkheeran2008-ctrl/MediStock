@@ -1,5 +1,4 @@
 import React, { useState, useMemo, useRef, useEffect } from 'react';
-import PropTypes from 'prop-types';
 import {
   Search,
   LayoutDashboard,
@@ -76,9 +75,6 @@ function Modal({ children }) {
     </div>
   );
 }
-Modal.propTypes = {
-  children: PropTypes.node.isRequired
-};
 
 function QuickActionsSection({ setCommandPaletteOpen }) {
   const { verifyLedger, simulateTamper, setPage } = useUi();
@@ -136,9 +132,6 @@ function QuickActionsSection({ setCommandPaletteOpen }) {
     </div>
   );
 }
-QuickActionsSection.propTypes = {
-  setCommandPaletteOpen: PropTypes.func.isRequired
-};
 
 function ModulesSection({ query, setQuery, setCommandPaletteOpen }) {
   const { setPage } = useUi();
@@ -176,11 +169,6 @@ function ModulesSection({ query, setQuery, setCommandPaletteOpen }) {
     </div>
   );
 }
-ModulesSection.propTypes = {
-  query: PropTypes.string.isRequired,
-  setQuery: PropTypes.func.isRequired,
-  setCommandPaletteOpen: PropTypes.func.isRequired
-};
 
 function MedicinesSection({ query, setQuery, setCommandPaletteOpen }) {
   const { setPage } = useUi();
@@ -229,11 +217,6 @@ function MedicinesSection({ query, setQuery, setCommandPaletteOpen }) {
     </div>
   );
 }
-MedicinesSection.propTypes = {
-  query: PropTypes.string.isRequired,
-  setQuery: PropTypes.func.isRequired,
-  setCommandPaletteOpen: PropTypes.func.isRequired
-};
 
 export default function CommandPalette() {
   const { commandPaletteOpen, setCommandPaletteOpen } = useUi();

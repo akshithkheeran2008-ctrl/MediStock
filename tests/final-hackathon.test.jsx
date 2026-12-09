@@ -145,3 +145,61 @@ describe('backend hardening', () => {
     expect(verifySessionToken(future, secret, 1001)).toBeNull();
   });
 });
+
+describe('transport feasibility', () => {
+  const donor = (facilityId, expiryDays) => ({
+    facilityId,
+    medicineId: 'MED-X',
+    stock: 1000,
+    history: Array(30).fill(1),
+    batches: [{ batchId: `B-${facilityId}`, qty: 1000, expiryDays }]
+  });
+  // 0.04 days = 0.96 h to stockout: Facility B (0.9 h) is feasible,
+  // Facility F (1.3 h) would arrive late.
+  const shortage = {
+    facilityId: 'FAC-A',
+    medicineId: 'MED-X',
+    band: 'CRITICAL',
+    avgDaily: 25,
+    stock: 1,
+    days: 0.04,
+    safetyStock: 0,
+    reorderPoint: 0
+  };
+
+  it('classifies all shipped proposals and keeps TRF-004 feasible', () => {
+    expect(analysis.proposals).toHaveLength(23);
+    expect(analysis.proposals.every((p) => p.feasibility === 'FEASIBLE')).toBe(true);
+    const trf = analysis.proposals.find((p) => p.id === 'TRF-004');
+    expect(trf.arrivalMarginHours).toBeGreaterThan(0);
+    const impact = projectedImpact(analysis);
+    expect(impact.feasibleTransfers).toBe(23);
+    expect(impact.lateTransfers).toBe(0);
+  });
+
+  it('prefers a feasible donor over an earlier-expiring late donor', async () => {
+    const { matchRedistribution } = await import('../src/services/redistribution');
+    const proposals = matchRedistribution([donor('FAC-F', 5), donor('FAC-B', 50)], [shortage]);
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0].fromFacilityId).toBe('FAC-B');
+    expect(proposals[0].feasibility).toBe('FEASIBLE');
+  });
+
+  it('keeps a late-only proposal as a clearly labelled late alternative', async () => {
+    const { matchRedistribution } = await import('../src/services/redistribution');
+    const proposals = matchRedistribution([donor('FAC-F', 5)], [shortage]);
+    expect(proposals).toHaveLength(1);
+    expect(proposals[0].feasibility).toBe('LATE');
+    expect(proposals[0].arrivesBeforeStockout).toBe(false);
+    expect(proposals[0].arrivalMarginHours).toBeLessThan(0);
+    expect(proposals[0].reason).toContain('Late alternative');
+    const impact = projectedImpact({ stockouts: [], expiry: [], proposals });
+    expect(impact.feasibleTransfers).toBe(0);
+    expect(impact.lateTransfers).toBe(1);
+    const answer = answerQuestion('Why TRF-001?', {
+      ...chatData,
+      proposals
+    });
+    expect(answer).toContain('LATE alternative');
+  });
+});

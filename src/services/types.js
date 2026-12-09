@@ -120,6 +120,8 @@
  * @property {number} daysToStockout
  * @property {number} transportHours - estimated road time at policy speed
  * @property {boolean} arrivesBeforeStockout
+ * @property {'FEASIBLE' | 'LATE'} feasibility - LATE = arrival after stockout
+ * @property {number} arrivalMarginHours - hours to spare (negative = late)
  * @property {number} destinationDaysAfter - destination cover after transfer
  * @property {number} safetyStock - destination safety stock (units)
  * @property {number} reorderPoint - destination reorder point (units)

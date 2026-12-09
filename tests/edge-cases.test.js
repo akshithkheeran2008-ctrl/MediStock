@@ -343,6 +343,8 @@ describe('projectedImpact', () => {
       [
         'arrivingBeforeStockout',
         'criticalResolved',
+        'feasibleTransfers',
+        'lateTransfers',
         'daysCoverGained',
         'totalTransportHours',
         'transfers',
@@ -400,6 +402,8 @@ describe('projectedImpact', () => {
       wastageAvoidedValue: 0,
       wastageAvoidedUnits: 0,
       arrivingBeforeStockout: 0,
+      feasibleTransfers: 0,
+      lateTransfers: 0,
       totalTransportHours: 0
     });
   });

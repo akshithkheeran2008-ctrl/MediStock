@@ -1,5 +1,4 @@
 import React, { useState, useRef } from 'react';
-import PropTypes from 'prop-types';
 import {
   BrainCircuit,
   ShieldCheck,
@@ -183,7 +182,3 @@ export default function MoreSheet({ open, onClose }) {
     </div>
   );
 }
-MoreSheet.propTypes = {
-  open: PropTypes.bool.isRequired,
-  onClose: PropTypes.func.isRequired
-};

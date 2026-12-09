@@ -46,7 +46,11 @@ export const CHAT_SUGGESTIONS = [
  * @returns {string}
  */
 function explainProposal(p) {
-  return `${p.id}: ${p.reason} Reorder point ${p.reorderPoint} units (safety stock ${p.safetyStock}); status ${p.status}.`;
+  const timing =
+    p.feasibility === 'LATE'
+      ? `LATE alternative: arrives ${Math.abs(p.arrivalMarginHours)} h after stockout.`
+      : `FEASIBLE: arrives ${p.arrivalMarginHours} h before stockout.`;
+  return `${p.id}: ${p.reason} ${timing} Reorder point ${p.reorderPoint} units (safety stock ${p.safetyStock}); status ${p.status}.`;
 }
 
 /**
@@ -71,7 +75,8 @@ function transferAnswer(q, data) {
         (p) =>
           `${p.id}: ${p.qty} units of ${p.medicineName} from ${p.fromFacilityName} to ${p.toFacilityName}`
       );
-    return `${pending.length} transfers are pending approval. Examples: ${top.join('; ')}. Ask "Why TRF-004?" for reasoning; approve/deny on Smart Redistribution.`;
+    const late = pending.filter((p) => p.feasibility === 'LATE').length;
+    return `${pending.length} transfers are pending approval (${pending.length - late} feasible, ${late} late). Examples: ${top.join('; ')}. Ask "Why TRF-004?" for reasoning; approve/deny on Smart Redistribution.`;
   }
   return null;
 }

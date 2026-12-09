@@ -11,7 +11,7 @@ import { transferImpact } from './compare.js';
 /**
  * Project the effect of approving all PENDING transfer proposals.
  * @param {{ stockouts: import('./types.js').StockoutRow[], expiry: import('./types.js').ExpiryRow[], proposals: import('./types.js').ProposalRow[] }} data
- * @returns {{ transfers: number, daysCoverGained: number, criticalResolved: number, wastageAvoidedValue: number, wastageAvoidedUnits: number, arrivingBeforeStockout: number, totalTransportHours: number }}
+ * @returns {{ transfers: number, daysCoverGained: number, criticalResolved: number, wastageAvoidedValue: number, wastageAvoidedUnits: number, arrivingBeforeStockout: number, feasibleTransfers: number, lateTransfers: number, totalTransportHours: number }}
  */
 export function projectedImpact(data) {
   const { stockouts, expiry, proposals } = data;
@@ -25,10 +25,14 @@ export function projectedImpact(data) {
   let wastageAvoidedValue = 0;
   let wastageAvoidedUnits = 0;
   let arrivingBeforeStockout = 0;
+  let feasibleTransfers = 0;
+  let lateTransfers = 0;
   let totalTransportHours = 0;
 
   for (const proposal of pending) {
     if (proposal.arrivesBeforeStockout) arrivingBeforeStockout += 1;
+    if (proposal.feasibility === 'LATE') lateTransfers += 1;
+    else feasibleTransfers += 1;
     totalTransportHours += proposal.transportHours ?? 0;
     const impact = transferImpact(data, proposal);
     if (impact.destination) {
@@ -59,6 +63,8 @@ export function projectedImpact(data) {
     wastageAvoidedValue: Math.round(wastageAvoidedValue),
     wastageAvoidedUnits: Math.round(wastageAvoidedUnits * 100) / 100,
     arrivingBeforeStockout,
+    feasibleTransfers,
+    lateTransfers,
     totalTransportHours: Math.round(totalTransportHours * 10) / 10
   };
 }

@@ -68,23 +68,33 @@ function buildDonorIndex(stock) {
 }
 
 /**
- * Earliest-expiring surplus first (FEFO), then nearest facility.
+ * Feasible donors first (arrival before the destination stockout), then
+ * earliest-expiring surplus (FEFO), then nearest facility. A late donor is
+ * chosen only when no feasible alternative exists, and is then labelled
+ * LATE on the proposal rather than silently presented as timely.
  * @param {DonorCandidate[]} donors
  * @param {import('./types.js').StockoutRow} shortage
  * @param {{ lat: number, lng: number }} destination
- * @returns {(DonorCandidate & { distanceKm: number }) | undefined}
+ * @returns {(DonorCandidate & { distanceKm: number, arrivalMarginHours: number }) | undefined}
  */
 function bestDonor(donors, shortage, destination) {
   const candidates = donors
     .filter((candidate) => candidate.facilityId !== shortage.facilityId)
-    .map((candidate) => ({
-      ...candidate,
-      distanceKm: Math.round(
+    .map((candidate) => {
+      const distanceKm = Math.round(
         haversineKm(destination.lat, destination.lng, candidate.lat, candidate.lng)
-      )
-    }));
+      );
+      return {
+        ...candidate,
+        distanceKm,
+        arrivalMarginHours: Math.round((shortage.days * 24 - transportHours(distanceKm)) * 10) / 10
+      };
+    });
   candidates.sort(
-    (a, b) => a.earliestExpiryDays - b.earliestExpiryDays || a.distanceKm - b.distanceKm
+    (a, b) =>
+      Number(b.arrivalMarginHours > 0) - Number(a.arrivalMarginHours > 0) ||
+      a.earliestExpiryDays - b.earliestExpiryDays ||
+      a.distanceKm - b.distanceKm
   );
   return candidates[0];
 }
@@ -122,6 +132,7 @@ export function matchRedistribution(stock, stockouts, leadTimeDeltaDays = 0) {
 
     const qty = Math.min(need, best.surplusQty);
     const travelHours = transportHours(best.distanceKm);
+    const feasibility = best.arrivalMarginHours > 0 ? 'FEASIBLE' : 'LATE';
     const destinationDaysAfter =
       shortage.avgDaily > 0 ? (shortage.stock + qty) / shortage.avgDaily : shortage.days;
     if (qty <= 0) continue;
@@ -131,7 +142,10 @@ export function matchRedistribution(stock, stockouts, leadTimeDeltaDays = 0) {
       `runs out in ${shortage.days.toFixed(1)} days. ${best.facilityName} holds surplus stock (${best.surplusQty} units above its ${ENGINE_POLICY.donorBufferDays}-day buffer), ` +
       `including batch ${best.sourceBatchId} expiring in ${best.earliestExpiryDays} days. ` +
       `Transfer ${qty} units over ${best.distanceKm} km (about ${travelHours} h transport); ` +
-      `cover rises to ${destinationDaysAfter.toFixed(1)} days.`;
+      `cover rises to ${destinationDaysAfter.toFixed(1)} days.` +
+      (feasibility === 'LATE'
+        ? ` Late alternative: arrives ${Math.abs(best.arrivalMarginHours)} h after stockout.`
+        : ` Arrives ${best.arrivalMarginHours} h before stockout.`);
 
     proposals.push({
       id: `TRF-${String(n).padStart(3, '0')}`,
@@ -148,7 +162,9 @@ export function matchRedistribution(stock, stockouts, leadTimeDeltaDays = 0) {
       sourceExpiryDays: best.earliestExpiryDays,
       daysToStockout: shortage.days,
       transportHours: travelHours,
-      arrivesBeforeStockout: travelHours < shortage.days * 24,
+      arrivesBeforeStockout: feasibility === 'FEASIBLE',
+      feasibility,
+      arrivalMarginHours: best.arrivalMarginHours,
       destinationDaysAfter: Math.round(destinationDaysAfter * 10) / 10,
       safetyStock: shortage.safetyStock ?? 0,
       reorderPoint: shortage.reorderPoint ?? 0,

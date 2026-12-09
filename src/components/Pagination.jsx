@@ -1,5 +1,4 @@
 import React, { memo } from 'react';
-import PropTypes from 'prop-types';
 
 /**
  * Shared pager for long lists (Stockouts table, audit log). Renders nothing
@@ -43,10 +42,5 @@ function Pagination({ page, totalPages, onPage }) {
     </nav>
   );
 }
-Pagination.propTypes = {
-  page: PropTypes.number.isRequired,
-  totalPages: PropTypes.number.isRequired,
-  onPage: PropTypes.func.isRequired
-};
 
 export default memo(Pagination);

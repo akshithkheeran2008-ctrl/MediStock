@@ -109,6 +109,13 @@ export default function Redistribution() {
                     >
                       {p.status}
                     </span>
+                    <span
+                      className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${p.feasibility === 'LATE' ? 'bg-rose-400/15 text-rose-300 ring-rose-400/30' : 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'}`}
+                    >
+                      {p.feasibility === 'LATE'
+                        ? `LATE · +${Math.abs(p.arrivalMarginHours)} h`
+                        : `FEASIBLE · ${p.arrivalMarginHours} h spare`}
+                    </span>
                   </div>
                   {p.status === 'PENDING' ? (
                     <div className="flex flex-wrap gap-2">
