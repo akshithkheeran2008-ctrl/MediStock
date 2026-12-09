@@ -1,59 +1,136 @@
-import { useState } from 'react';
-import { FACILITIES, MEDICINES } from '../data/inventory';
+import { useMemo, useRef, useState } from 'react';
+import { FACILITIES, MEDICINES, STOCK } from '../data/inventory';
 import { validateTransferDecision } from '../security/validators.js';
+import { analyseAll } from '../services/index.js';
+import { buildDecisions } from '../services/decisions.js';
+import { executeTransfer, proposalSignature } from '../services/transactions.js';
 
 /**
- * Manages the medicine supply domain: the engine analysis plus the live
- * transfer-proposal decisions. Mirrors the domain-hook pattern of
- * useAlertsState — the hook receives the toast dispatcher and audit logger.
- * @param {import('../services/types.js').AnalysisResult} analysis
+ * Manages the medicine supply domain: live inventory, recalculated engine
+ * intelligence, and transfer-proposal decisions.
+ *
+ * Approving a proposal executes it through the atomic transaction engine:
+ * donor/receiver stock and batches actually move, then stockout, expiry,
+ * redistribution, procurement, decision and KPI intelligence recalculates
+ * from the updated inventory. Decided proposals are retained for audit
+ * visibility; recalculated pending proposals receive fresh ids so they can
+ * never collide with a decided proposal's id. Denying changes no stock.
+ * The frozen seeded baseline (STOCK) is never mutated.
+ * @param {import('../services/types.js').AnalysisResult} analysis initial analysis
  * @param {(title: string, body: string, tone?: string) => void} addToast
  * @param {(actor: string, action: string, target: string, type?: string) => void} logAudit
  */
 export function useSupplyState(analysis, addToast, logAudit) {
+  const [inventory, setInventory] = useState(STOCK);
   const [proposals, setProposals] = useState(analysis.proposals);
+  const [executedIds, setExecutedIds] = useState(/** @type {string[]} */ ([]));
+  const nextProposalNumber = useRef(101);
+
+  const live = useMemo(() => analyseAll(inventory), [inventory]);
+  const decisions = useMemo(
+    () =>
+      buildDecisions({
+        stockouts: live.stockouts,
+        expiry: live.expiry,
+        proposals: proposals.filter((p) => p.status === 'PENDING'),
+        procurement: live.procurement
+      }),
+    [live, proposals]
+  );
+  const kpis = useMemo(
+    () => ({
+      ...live.kpis,
+      transfersProposed: proposals.filter((p) => p.status === 'PENDING').length
+    }),
+    [live, proposals]
+  );
+
+  /**
+   * Merge recalculated pending proposals with retained decided proposals.
+   * Proposals whose signature was already approved/denied are not re-offered.
+   * @param {import('../services/types.js').ProposalRow[]} decided
+   * @param {import('../services/types.js').ProposalRow[]} recalculated
+   * @returns {import('../services/types.js').ProposalRow[]}
+   */
+  const mergeProposals = (decided, recalculated) => {
+    const decidedSignatures = new Set(decided.map(proposalSignature));
+    const fresh = recalculated
+      .filter((p) => !decidedSignatures.has(proposalSignature(p)))
+      .map((p) => {
+        const id = `TRF-${String(nextProposalNumber.current).padStart(3, '0')}`;
+        nextProposalNumber.current += 1;
+        return { ...p, id, status: /** @type {'PENDING'} */ ('PENDING') };
+      });
+    return [...decided, ...fresh];
+  };
 
   /**
    * @param {string} id
    * @param {unknown} decision
    */
   const decideProposal = (id, decision) => {
-    // Only the two real decisions are accepted. Anything else (a typo, a
-    // tampered call, an unexpected value) is ignored — it must never
-    // silently become a denial or write an audit entry.
     const validatedDecision = validateTransferDecision(decision);
     if (!validatedDecision.ok) return;
     const safeDecision = validatedDecision.value;
     const proposal = proposals.find((p) => p.id === id);
-    if (!proposal || proposal.status !== 'PENDING') return;
-    // Haptic confirmation on phones (guarded — desktop browsers ignore it).
+    if (!proposal) return;
+    if (proposal.status !== 'PENDING') {
+      addToast(
+        'Transfer already decided',
+        `${id} is ${proposal.status}; duplicate blocked.`,
+        'red'
+      );
+      return;
+    }
     try {
       if (typeof navigator !== 'undefined' && navigator.vibrate) navigator.vibrate(10);
     } catch {
       /* vibration unavailable — the decision still goes through */
     }
-    const status = safeDecision === 'approve' ? 'APPROVED' : 'DENIED';
-    setProposals((prev) => prev.map((p) => (p.id === id ? { ...p, status } : p)));
-    const action =
-      safeDecision === 'approve'
-        ? `Approved transfer ${id}: ${proposal.qty} units of ${proposal.medicineName} from ${proposal.fromFacilityName} to ${proposal.toFacilityName}`
-        : `Denied transfer ${id}: ${proposal.qty} units of ${proposal.medicineName} from ${proposal.fromFacilityName} to ${proposal.toFacilityName}`;
-    logAudit(
-      'Pharmacist (Authorised)',
-      action,
-      `${proposal.medicineName} @ ${proposal.toFacilityName}`,
-      'human'
-    );
+
+    if (safeDecision === 'deny') {
+      const denied = { ...proposal, status: /** @type {'DENIED'} */ ('DENIED') };
+      const decided = [...proposals.filter((p) => p.status !== 'PENDING'), denied];
+      setProposals(mergeProposals(decided, live.proposals));
+      logAudit(
+        'Pharmacist (Authorised)',
+        `Denied transfer ${id}: ${proposal.qty} units of ${proposal.medicineName} from ${proposal.fromFacilityName} to ${proposal.toFacilityName}`,
+        `${proposal.medicineName} @ ${proposal.toFacilityName}`,
+        'human'
+      );
+      addToast(
+        'Transfer denied',
+        `${id} — no stock moved. Logged to audit trail.`,
+        'red'
+      );
+      return;
+    }
+
+    const result = executeTransfer({ stock: inventory, proposal, executedIds });
+    if (!result.ok || !result.proposal || !result.audit) {
+      addToast('Transfer could not be executed', result.error ?? 'Validation failed.', 'red');
+      return;
+    }
+    const decided = [...proposals.filter((p) => p.status !== 'PENDING'), result.proposal];
+    const recalculated = analyseAll(result.stock);
+    setInventory(result.stock);
+    setExecutedIds(result.executedIds ?? executedIds);
+    setProposals(mergeProposals(decided, recalculated.proposals));
+    logAudit(result.audit.actor, result.audit.action, result.audit.target, result.audit.type);
     addToast(
-      `Transfer ${status === 'APPROVED' ? 'approved' : 'denied'}`,
-      `${id} — ${proposal.qty} units of ${proposal.medicineName}. The decision is written to the audit trail.`,
-      status === 'APPROVED' ? 'green' : 'red'
+      'Transfer approved and executed',
+      `${id} — ${proposal.qty} units moved. Intelligence recalculated.`,
+      'green'
     );
   };
 
   return {
-    ...analysis,
+    ...live,
+    decisions,
+    kpis,
     proposals,
+    inventory,
+    executedIds,
     decideProposal,
     facilities: FACILITIES,
     medicines: MEDICINES
