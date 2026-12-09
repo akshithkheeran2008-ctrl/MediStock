@@ -71,24 +71,17 @@ function logViolations(label, results) {
       failureSummary: n.failureSummary
     }))
   }));
-  // eslint-disable-next-line no-console
-  console.log(
-    `[a11y:${label}] violations=${results.violations.length}`,
-    JSON.stringify(summary, null, 2)
+  process.stdout.write(
+    `[a11y:${label}] violations=${results.violations.length} ${JSON.stringify(summary, null, 2)}\n`
   );
-  // eslint-disable-next-line no-console
-  console.log(
-    `[a11y:${label}] incomplete=${results.incomplete.length}`,
-    JSON.stringify(
-      results.incomplete.map((v) => ({
-        rule: v.id,
-        impact: v.impact,
-        description: v.description,
-        nodes: v.nodes.map((n) => ({ html: n.html, target: n.target }))
-      })),
-      null,
-      2
-    )
+  const incomplete = results.incomplete.map((v) => ({
+    rule: v.id,
+    impact: v.impact,
+    description: v.description,
+    nodes: v.nodes.map((n) => ({ html: n.html, target: n.target }))
+  }));
+  process.stdout.write(
+    `[a11y:${label}] incomplete=${results.incomplete.length} ${JSON.stringify(incomplete, null, 2)}\n`
   );
 }
 
