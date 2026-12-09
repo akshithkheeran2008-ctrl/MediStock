@@ -14,7 +14,12 @@ export default defineConfig({
   reporter: process.env.CI ? 'github' : 'list',
   use: {
     baseURL: 'http://127.0.0.1:5174',
-    trace: 'retain-on-failure'
+    trace: 'retain-on-failure',
+    // Optional: point at a system Chromium/Chrome when Playwright's own
+    // browser download is unavailable (CI installs its own and leaves unset).
+    ...(process.env.PW_EXECUTABLE_PATH
+      ? { launchOptions: { executablePath: process.env.PW_EXECUTABLE_PATH } }
+      : {})
   },
   projects: [
     { name: 'chromium-desktop', use: { ...devices['Desktop Chrome'] } },

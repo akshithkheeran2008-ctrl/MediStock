@@ -40,9 +40,16 @@ function NotificationDropdown({ onNavigate }) {
   };
 
   return (
-    <div className="relative">
+    <div
+      className="relative"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') setIsOpen(false);
+      }}
+    >
       <button
         onClick={() => setIsOpen(!isOpen)}
+        aria-expanded={isOpen}
+        aria-haspopup="true"
         aria-label={
           criticalCount > 0
             ? `Critical stockout alerts: ${criticalCount}`

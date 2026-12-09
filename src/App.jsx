@@ -1,5 +1,5 @@
 import React, { lazy, Suspense, useState } from 'react';
-import { useUi } from './context/AppContext';
+import { useSupply, useUi } from './context/AppContext';
 import BootScreen from './components/BootScreen.jsx';
 import Sidebar from './components/Sidebar.jsx';
 import Header from './components/Header.jsx';
@@ -51,6 +51,7 @@ function PageLoader() {
 
 export default function App() {
   const { page, sidebarCollapsed } = useUi();
+  const { backendStatus } = useSupply();
   const [showBoot, setShowBoot] = useState(() => {
     try {
       return !sessionStorage.getItem('medistock-boot');
@@ -78,6 +79,10 @@ export default function App() {
     <div className="app-bg min-h-screen text-slate-100">
       <a
         href="#main-content"
+        onClick={(e) => {
+          e.preventDefault();
+          document.getElementById('main-content')?.focus();
+        }}
         className="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:z-[100] focus:rounded-lg focus:bg-cyan-400 focus:px-4 focus:py-2 focus:text-sm focus:font-bold focus:text-black"
       >
         Skip to main content
@@ -103,6 +108,7 @@ export default function App() {
           <footer className="mt-10 border-t border-cyan-400/10 pt-4 text-center font-mono text-[10px] text-slate-400">
             MediStock · Demo — simulated data only. No real patients, stock, or orders. Predictions
             are computed by a deterministic rules engine from simulated inventory records.
+            {backendStatus !== 'demo' && ` Backend: ${backendStatus}.`}
           </footer>
         </main>
       </div>

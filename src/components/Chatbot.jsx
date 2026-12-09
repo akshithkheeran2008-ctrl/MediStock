@@ -6,6 +6,107 @@ import { validateSearchQuery } from '../security/validators';
 
 let nextId = 1;
 
+function ChatToggle({ open, toggleRef, onToggle }) {
+  return (
+    <button
+      type="button"
+      ref={toggleRef}
+      onClick={onToggle}
+      aria-expanded={open}
+      aria-controls={open ? 'medistock-chat-panel' : undefined}
+      aria-haspopup="dialog"
+      aria-label={open ? 'Close MediStock Assistant chatbot' : 'Open MediStock Assistant chatbot'}
+      className="btn-neon fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
+    >
+      {open ? (
+        <X className="h-6 w-6" aria-hidden="true" />
+      ) : (
+        <MessageCircle className="h-6 w-6" aria-hidden="true" />
+      )}
+    </button>
+  );
+}
+
+function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef }) {
+  return (
+    <section
+      id="medistock-chat-panel"
+      role="dialog"
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') close();
+      }}
+      aria-modal="false"
+      aria-label="MediStock Assistant chatbot"
+      className="panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
+    >
+      <header className="border-b border-cyan-400/10 px-4 py-3">
+        <h2 className="text-sm font-bold text-white">MediStock Assistant</h2>
+        <p className="text-xs text-slate-400">Simulated demo data</p>
+      </header>
+
+      <div
+        ref={listRef}
+        aria-live="polite"
+        aria-label="Chat messages"
+        className="flex-1 space-y-3 overflow-y-auto px-4 py-3"
+      >
+        {messages.map((m) => (
+          <div
+            key={m.id}
+            className={
+              m.role === 'user'
+                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-cyan-400/15 px-3 py-2 text-sm text-cyan-50'
+                : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-white/[0.04] px-3 py-2 text-sm text-slate-200'
+            }
+          >
+            {m.text}
+          </div>
+        ))}
+      </div>
+
+      <div className="flex flex-wrap gap-1.5 px-4 pb-2">
+        {CHAT_SUGGESTIONS.map((s) => (
+          <button
+            key={s}
+            type="button"
+            onClick={() => ask(s)}
+            className="min-h-[44px] rounded-full border border-cyan-400/20 px-2.5 py-1 text-xs text-cyan-200 hover:bg-cyan-400/10 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+          >
+            {s}
+          </button>
+        ))}
+      </div>
+
+      <form
+        className="flex items-center gap-2 border-t border-cyan-400/10 px-3 py-3"
+        onSubmit={(e) => {
+          e.preventDefault();
+          ask(input);
+        }}
+      >
+        <label htmlFor="medistock-chat-input" className="sr-only">
+          Ask MediStock Assistant
+        </label>
+        <input
+          id="medistock-chat-input"
+          ref={inputRef}
+          value={input}
+          onChange={(e) => setInput(e.target.value)}
+          placeholder="Ask MediStock…"
+          className="min-h-[44px] flex-1 rounded-xl border border-cyan-400/20 bg-white/[0.03] px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+        />
+        <button
+          type="submit"
+          aria-label="Send message"
+          className="btn-neon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+        >
+          <Send className="h-5 w-5" aria-hidden="true" />
+        </button>
+      </form>
+    </section>
+  );
+}
+
 /**
  * Floating MediStock Assistant chatbot. Answers come from the deterministic
  * engine analysis via services/chatbot.js — no external AI service.
@@ -60,99 +161,22 @@ export default function Chatbot() {
 
   return (
     <>
-      <button
-        type="button"
-        ref={toggleRef}
-        onClick={() => (open ? close() : setOpen(true))}
-        aria-expanded={open}
-        aria-controls="medistock-chat-panel"
-        aria-haspopup="dialog"
-        aria-label={open ? 'Close MediStock Assistant chatbot' : 'Open MediStock Assistant chatbot'}
-        className="btn-neon fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
-      >
-        {open ? (
-          <X className="h-6 w-6" aria-hidden="true" />
-        ) : (
-          <MessageCircle className="h-6 w-6" aria-hidden="true" />
-        )}
-      </button>
+      <ChatToggle
+        open={open}
+        toggleRef={toggleRef}
+        onToggle={() => (open ? close() : setOpen(true))}
+      />
 
       {open && (
-        <section
-          id="medistock-chat-panel"
-          role="dialog"
-          onKeyDown={(e) => {
-            if (e.key === 'Escape') close();
-          }}
-          aria-modal="false"
-          aria-label="MediStock Assistant chatbot"
-          className="panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
-        >
-          <header className="border-b border-cyan-400/10 px-4 py-3">
-            <h2 className="text-sm font-bold text-white">MediStock Assistant</h2>
-            <p className="text-xs text-slate-400">Simulated demo data</p>
-          </header>
-
-          <div
-            ref={listRef}
-            aria-live="polite"
-            aria-label="Chat messages"
-            className="flex-1 space-y-3 overflow-y-auto px-4 py-3"
-          >
-            {messages.map((m) => (
-              <div
-                key={m.id}
-                className={
-                  m.role === 'user'
-                    ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-cyan-400/15 px-3 py-2 text-sm text-cyan-50'
-                    : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-white/[0.04] px-3 py-2 text-sm text-slate-200'
-                }
-              >
-                {m.text}
-              </div>
-            ))}
-          </div>
-
-          <div className="flex flex-wrap gap-1.5 px-4 pb-2">
-            {CHAT_SUGGESTIONS.map((s) => (
-              <button
-                key={s}
-                type="button"
-                onClick={() => ask(s)}
-                className="min-h-[44px] rounded-full border border-cyan-400/20 px-2.5 py-1 text-xs text-cyan-200 hover:bg-cyan-400/10 focus:outline-none focus:ring-2 focus:ring-cyan-300"
-              >
-                {s}
-              </button>
-            ))}
-          </div>
-
-          <form
-            className="flex items-center gap-2 border-t border-cyan-400/10 px-3 py-3"
-            onSubmit={(e) => {
-              e.preventDefault();
-              ask(input);
-            }}
-          >
-            <label htmlFor="medistock-chat-input" className="sr-only">
-              Ask MediStock Assistant
-            </label>
-            <input
-              id="medistock-chat-input"
-              ref={inputRef}
-              value={input}
-              onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask MediStock…"
-              className="min-h-[44px] flex-1 rounded-xl border border-cyan-400/20 bg-white/[0.03] px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-300"
-            />
-            <button
-              type="submit"
-              aria-label="Send message"
-              className="btn-neon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
-            >
-              <Send className="h-5 w-5" aria-hidden="true" />
-            </button>
-          </form>
-        </section>
+        <ChatPanel
+          close={close}
+          listRef={listRef}
+          messages={messages}
+          ask={ask}
+          input={input}
+          setInput={setInput}
+          inputRef={inputRef}
+        />
       )}
     </>
   );

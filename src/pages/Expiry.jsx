@@ -6,6 +6,82 @@ import { ACTION_STYLES } from '../constants/risk.js';
 
 const WINDOWS = [7, 14, 30];
 
+function ExpiryTable({ filtered, windowDays }) {
+  return (
+    <>
+      {filtered.length === 0 ? (
+        <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
+          No batches expire within {windowDays} days.
+        </div>
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left font-mono text-xs" aria-label="Batches expiring soon">
+            <thead>
+              <tr className="border-b border-cyan-400/10 text-slate-400">
+                <th scope="col" className="pb-2 font-normal">
+                  Batch
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Medicine
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Facility
+                </th>
+                <th scope="col" className="pb-2 text-right font-normal">
+                  Qty
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Expires
+                </th>
+                <th scope="col" className="pb-2 text-right font-normal">
+                  Days Left
+                </th>
+                <th scope="col" className="pb-2 text-right font-normal">
+                  At Risk
+                </th>
+                <th scope="col" className="pb-2 text-right font-normal">
+                  Wastage
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Recommended Action
+                </th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-cyan-400/5">
+              {filtered.map((e) => (
+                <tr key={e.batchId} className="align-top hover:bg-white/5">
+                  <td className="py-3 font-bold text-slate-200">{e.batchId}</td>
+                  <td className="py-3 text-slate-100">{e.medicineName}</td>
+                  <td className="py-3 text-slate-400">{e.facilityName}</td>
+                  <td className="py-3 text-right text-slate-300">{e.qty}</td>
+                  <td className="py-3 text-slate-400">{formatDate(e.expiryDate)}</td>
+                  <td
+                    className={`py-3 text-right font-bold ${e.expiryDays <= 7 ? 'text-rose-300' : e.expiryDays <= 14 ? 'text-orange-300' : 'text-amber-300'}`}
+                  >
+                    {e.expiryDays}d
+                  </td>
+                  <td className="py-3 text-right font-bold text-white">{e.atRiskQty}</td>
+                  <td className="py-3 text-right text-amber-300">{inr(e.wastageValue)}</td>
+                  <td className="max-w-xs py-3">
+                    <span
+                      className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 ${ACTION_STYLES[e.action] || ACTION_STYLES['No action']}`}
+                    >
+                      {e.action.toUpperCase()}
+                    </span>
+                    <span className="mt-1 block font-sans text-[11px] leading-snug text-slate-400">
+                      {e.reason}
+                    </span>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </>
+  );
+}
+
 export default function Expiry() {
   const { expiry } = useSupply();
   const [windowDays, setWindowDays] = useState(30);
@@ -84,57 +160,7 @@ export default function Expiry() {
             Batches Expiring Within {windowDays} Days
           </h2>
         </div>
-        {filtered.length === 0 ? (
-          <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
-            No batches expire within {windowDays} days.
-          </div>
-        ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-left font-mono text-xs" aria-label="Batches expiring soon">
-              <thead>
-                <tr className="border-b border-cyan-400/10 text-slate-400">
-                  <th scope="col" className="pb-2 font-normal">Batch</th>
-                  <th scope="col" className="pb-2 font-normal">Medicine</th>
-                  <th scope="col" className="pb-2 font-normal">Facility</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Qty</th>
-                  <th scope="col" className="pb-2 font-normal">Expires</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Days Left</th>
-                  <th scope="col" className="pb-2 text-right font-normal">At Risk</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Wastage</th>
-                  <th scope="col" className="pb-2 font-normal">Recommended Action</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-cyan-400/5">
-                {filtered.map((e) => (
-                  <tr key={e.batchId} className="align-top hover:bg-white/5">
-                    <td className="py-3 font-bold text-slate-200">{e.batchId}</td>
-                    <td className="py-3 text-slate-100">{e.medicineName}</td>
-                    <td className="py-3 text-slate-400">{e.facilityName}</td>
-                    <td className="py-3 text-right text-slate-300">{e.qty}</td>
-                    <td className="py-3 text-slate-400">{formatDate(e.expiryDate)}</td>
-                    <td
-                      className={`py-3 text-right font-bold ${e.expiryDays <= 7 ? 'text-rose-300' : e.expiryDays <= 14 ? 'text-orange-300' : 'text-amber-300'}`}
-                    >
-                      {e.expiryDays}d
-                    </td>
-                    <td className="py-3 text-right font-bold text-white">{e.atRiskQty}</td>
-                    <td className="py-3 text-right text-amber-300">{inr(e.wastageValue)}</td>
-                    <td className="max-w-xs py-3">
-                      <span
-                        className={`inline-flex rounded px-1.5 py-0.5 text-[10px] font-bold ring-1 ${ACTION_STYLES[e.action] || ACTION_STYLES['No action']}`}
-                      >
-                        {e.action.toUpperCase()}
-                      </span>
-                      <span className="mt-1 block font-sans text-[11px] leading-snug text-slate-400">
-                        {e.reason}
-                      </span>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        )}
+        <ExpiryTable filtered={filtered} windowDays={windowDays} />
       </div>
     </div>
   );

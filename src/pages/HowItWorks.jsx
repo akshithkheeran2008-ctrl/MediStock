@@ -9,13 +9,11 @@ import SectionHeader from '../components/SectionHeader.jsx';
  * the engine at render time; nothing is hardcoded and nothing here is a
  * live claim — all data is simulated.
  */
-export default function HowItWorks() {
-  const { stockouts, proposals, procurement, decisions } = useSupply();
-  const { setPage } = useUi();
+function buildRows({ stockouts, proposals, procurement, decisions }) {
   const exampleX = stockouts.find((r) => r.facilityId === 'FAC-A' && r.medicineId === 'MED-X');
   const lateOrders = procurement.filter((p) => p.arrivesAfterStockout).length;
 
-  const rows = [
+  return [
     {
       n: 1,
       requirement: 'Predict medicine shortages and when they will occur.',
@@ -56,6 +54,32 @@ export default function HowItWorks() {
       solves: `${decisions.length} decision cards. Each one states why the risk exists (consumption vs stock, trend, lead time), which facilities are affected, and the recommended action — the same why and action also appear on the critical stockout cards.`
     }
   ];
+}
+
+function RequirementRow({ row, onOpen }) {
+  return (
+    <button
+      onClick={() => onOpen(row.page)}
+      className="panel block w-full cursor-pointer space-y-2 p-5 text-left transition hover:border-cyan-400/40"
+    >
+      <div className="flex items-center gap-3">
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cyan-400 font-display text-sm font-bold text-[#05081a]">
+          {row.n}
+        </span>
+        <span className="text-base font-bold leading-snug text-white">{row.requirement}</span>
+      </div>
+      <p className="text-sm leading-relaxed text-slate-300">{row.solves}</p>
+      <span className="flex min-h-[44px] items-center gap-1 font-mono text-xs font-bold text-cyan-300">
+        Solved in {row.screen} <ArrowRight className="h-3.5 w-3.5" />
+      </span>
+    </button>
+  );
+}
+
+export default function HowItWorks() {
+  const supply = useSupply();
+  const { setPage } = useUi();
+  const rows = buildRows(supply);
 
   return (
     <div className="space-y-6">
@@ -67,22 +91,7 @@ export default function HowItWorks() {
 
       <div className="space-y-3">
         {rows.map((row) => (
-          <button
-            key={row.n}
-            onClick={() => setPage(row.page)}
-            className="panel block w-full cursor-pointer space-y-2 p-5 text-left transition hover:border-cyan-400/40"
-          >
-            <div className="flex items-center gap-3">
-              <span className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-cyan-400 font-display text-sm font-bold text-[#05081a]">
-                {row.n}
-              </span>
-              <span className="text-base font-bold leading-snug text-white">{row.requirement}</span>
-            </div>
-            <p className="text-sm leading-relaxed text-slate-300">{row.solves}</p>
-            <span className="flex min-h-[44px] items-center gap-1 font-mono text-xs font-bold text-cyan-300">
-              Solved in {row.screen} <ArrowRight className="h-3.5 w-3.5" />
-            </span>
-          </button>
+          <RequirementRow key={row.n} row={row} onOpen={setPage} />
         ))}
       </div>
 

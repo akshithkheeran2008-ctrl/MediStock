@@ -1,0 +1,45 @@
+# Render Blueprint for the optional MediStock backend (simulated demo data).
+# The frontend stays wherever it is hosted today; it only talks to this
+# service when built with VITE_API_URL set to this service's public URL
+# (build-time variable on the FRONTEND host, e.g. VITE_API_URL=https://<name>.onrender.com).
+# Set CORS_ORIGIN to the frontend origin (comma-separated allowlist),
+# e.g. CORS_ORIGIN=https://medistock-akshith.vercel.app
+#
+# Environment variables (validated in backend/config.js):
+#   NODE_ENV=production  required for the strict secret checks below
+#   PORT                 injected by Render; do not set it here
+#   DB_PATH              SQLite file path; must be on the persistent disk
+#   SESSION_SECRET       >=32 chars, required in production; Render generates it
+#   ADMIN_PASSWORD       seed password for user "admin" (non-demo, required)
+#   OPERATOR_PASSWORD    seed password for user "operator" (non-demo, required)
+#   VIEWER_PASSWORD      seed password for user "viewer" (non-demo, required)
+# Seed passwords are only read when the database is first created
+# (INSERT OR IGNORE); changing them later does not rotate stored hashes.
+# The persistent disk requires a paid Render plan; without it the SQLite
+# database is ephemeral and reseeds on every deploy/restart.
+services:
+  - type: web
+    name: medistock-backend
+    runtime: docker
+    dockerfilePath: ./backend/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    disk:
+      name: medistock-data
+      mountPath: /data
+      sizeGB: 1
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DB_PATH
+        value: /data/medistock.sqlite
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: ADMIN_PASSWORD
+        sync: false
+      - key: OPERATOR_PASSWORD
+        sync: false
+      - key: VIEWER_PASSWORD
+        sync: false
+      - key: CORS_ORIGIN
+        sync: false

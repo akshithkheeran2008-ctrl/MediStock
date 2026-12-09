@@ -65,6 +65,8 @@ function SidebarNavItem({ item, isCollapsed, isActive, badgeCount = 0 }) {
   return (
     <button
       onClick={() => setPage(item.id)}
+      aria-label={item.label}
+      aria-current={isActive ? 'page' : undefined}
       className={`group relative flex items-center gap-3 w-full cursor-pointer rounded-lg px-3 py-2.5 font-display font-bold text-sm transition-all hover:bg-cyan-400/5 hover:text-white ${
         isActive ? 'nav-active' : 'text-slate-300'
       }`}

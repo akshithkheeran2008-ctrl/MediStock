@@ -6,7 +6,8 @@ surplus facilities with facilities facing shortages, and plans procurement — u
 simulated inventory records, consumption history, expiry data and supply-chain data.
 
 > Demo — simulated data only. No real patients, stock, or orders. Every number
-> is computed by a deterministic rules engine from simulated records.
+> is computed by a deterministic rules engine plus a Holt statistical
+> forecast model fit on simulated records (holdout MAE reported, not claimed).
 
 ## Try it live
 
@@ -40,7 +41,7 @@ may expire before being consumed. A transfer proposal is generated automatically
 | `/network`        | Supply Network — accessible facility nodes, transfer routes, risk status and detail panel                    |
 | `/audit`          | Audit Trail — hash-chained decision log with Verify Chain and CSV export                                     |
 
-## How the engine works (deterministic, rules-based)
+## How the engine works (deterministic rules + Holt statistical forecast)
 
 - **Days to stockout** = current stock ÷ average daily consumption (mean of the 30-day history).
   Risk bands: CRITICAL ≤ 5 days, HIGH ≤ 10, MEDIUM ≤ 20, LOW otherwise.
@@ -94,8 +95,11 @@ persistent SQLite storage seeded from the simulated dataset. Demo logins
 are `admin` / `operator` / `viewer` with passwords
 `admin-demo-password` / `operator-demo-password` / `viewer-demo-password`
 (override via `ADMIN_PASSWORD` / `OPERATOR_PASSWORD` / `VIEWER_PASSWORD`;
-stored only as scrypt hashes). The backend is **not deployed** and the
-public frontend demo remains simulated and unchanged. See
+stored only as scrypt hashes). The backend is **not deployed**; the
+frontend connects to it only when built with `VITE_API_URL` set
+(`src/services/api.js`, graceful local fallback), otherwise the public
+demo remains simulated and unchanged. `backend/Dockerfile` +
+`render.yaml` are ready for one-click deploy with owner env secrets. See
 [docs/production-readiness.md](docs/production-readiness.md).
 
 The domain layer uses strict JSDoc contracts checked by TypeScript, centralized

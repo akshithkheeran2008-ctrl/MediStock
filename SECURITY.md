@@ -69,15 +69,11 @@
   `policy_denied` on the audit endpoint). The audit was done instead via the
   OSV API over all 596 unique name@version pairs in `package-lock.json`,
   cross-checked against the GitHub Advisory Database and NVD.
-- **One finding:** `glob@11.1.0` (transitive, `vite-plugin-pwa` →
-  `workbox-build`), two Medium advisories (GHSA-3g3m-2fjr-6pw4,
-  GHSA-c6wh-w8c3-cv3g — AbortSignal bypass and absolute `ignore` bypass).
-  Both are **build-time only**: glob runs inside precache-manifest generation
-  at build time, never processes attacker-controlled patterns, and never ships
-  in the runtime bundle. No clean upgrade path exists today
-  (`workbox-build` latest is still 7.4.1 and requires `glob ^11`; the fix
-  needs `glob >= 14.0.6`). Re-check when workbox ships a release depending
-  on `glob >= 14`. All other packages returned zero vulnerabilities.
+- **Resolved 2026-12-09:** `glob@11.1.0` (transitive, `vite-plugin-pwa` →
+  `workbox-build`) had two Medium build-time advisories
+  (GHSA-3g3m-2fjr-6pw4, GHSA-c6wh-w8c3-cv3g). `package.json` now overrides
+  `glob` to `^14.0.6` (installed 14.0.9); production/PWA build verified
+  with the override. All other packages returned zero vulnerabilities.
 - A Vite advisory (GHSA-qppr-rxr4-jjq2, dev-server `server.fs.allow`
   bypass) affects only `vite 8.4.0-beta.1`; this project runs stable `8.4.1`
   and does not apply.

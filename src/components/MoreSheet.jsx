@@ -50,6 +50,91 @@ function SheetRow({ icon: Icon, label, sub, onClick, badge }) {
   );
 }
 
+function SheetNav({ go, isStandalone, isIOS, canInstall, handleInstall, onClose }) {
+  return (
+    <div className="space-y-1">
+      <SheetRow
+        icon={BrainCircuit}
+        label="AI Decision Intelligence"
+        sub="Why each risk exists and what fixes it"
+        onClick={() => go('decisions')}
+      />
+      <SheetRow
+        icon={GitCompareArrows}
+        label="Compare"
+        sub="Facilities, medicines and transfers side by side"
+        onClick={() => go('compare')}
+      />
+      <SheetRow
+        icon={BrainCircuit}
+        label="Scenario Simulation"
+        sub="What-if scenarios"
+        onClick={() => go('simulation')}
+      />
+      <SheetRow
+        icon={ArrowLeftRight}
+        label="Supply Network"
+        sub="Facilities and routes"
+        onClick={() => go('network')}
+      />
+      <SheetRow
+        icon={ShieldCheck}
+        label="Audit Trail"
+        sub="Hash-chained log of every decision"
+        onClick={() => go('audit')}
+      />
+      <SheetRow
+        icon={Lightbulb}
+        label="How This Solves the Problem"
+        sub="The 5 requirements — and the screen for each"
+        onClick={() => go('how')}
+      />
+      {!isStandalone && (
+        <SheetRow
+          icon={isIOS ? Share : Download}
+          label={isIOS ? 'Install on iPhone' : 'Install MediStock App'}
+          sub={
+            isIOS
+              ? 'Add to Home Screen for full-screen, offline use'
+              : canInstall
+                ? 'Add to your home screen for offline use'
+                : 'Install from your browser menu when offered'
+          }
+          onClick={handleInstall}
+        />
+      )}
+      {isStandalone && (
+        <SheetRow
+          icon={Check}
+          label="App Installed"
+          sub="Running full-screen from your home screen"
+          onClick={onClose}
+        />
+      )}
+    </div>
+  );
+}
+
+function IosInstallSteps() {
+  return (
+    <div className="mt-3 rounded-xl border border-cyan-400/15 bg-[#05081a] p-4 text-sm leading-relaxed text-slate-300">
+      <p className="font-bold text-white">Install on iPhone</p>
+      <ol className="mt-2 list-decimal space-y-1 pl-5">
+        <li>
+          Tap the <span className="font-bold text-cyan-300">Share</span> button in Safari.
+        </li>
+        <li>
+          Scroll down and tap <span className="font-bold text-cyan-300">Add to Home Screen</span>.
+        </li>
+        <li>
+          Tap <span className="font-bold text-cyan-300">Add</span>. MediStock then opens full-screen
+          and works offline.
+        </li>
+      </ol>
+    </div>
+  );
+}
+
 export default function MoreSheet({ open, onClose }) {
   const { setPage, canInstall, isIOS, isStandalone, showIosInstructions, promptInstall } = useUi();
   const [showIosSteps, setShowIosSteps] = useState(false);
@@ -99,85 +184,16 @@ export default function MoreSheet({ open, onClose }) {
           </button>
         </div>
 
-        <div className="space-y-1">
-          <SheetRow
-            icon={BrainCircuit}
-            label="AI Decision Intelligence"
-            sub="Why each risk exists and what fixes it"
-            onClick={() => go('decisions')}
-          />
-          <SheetRow
-            icon={GitCompareArrows}
-            label="Compare"
-            sub="Facilities, medicines and transfers side by side"
-            onClick={() => go('compare')}
-          />
-          <SheetRow
-            icon={BrainCircuit}
-            label="Scenario Simulation"
-            sub="What-if scenarios"
-            onClick={() => go('simulation')}
-          />
-          <SheetRow
-            icon={ArrowLeftRight}
-            label="Supply Network"
-            sub="Facilities and routes"
-            onClick={() => go('network')}
-          />
-          <SheetRow
-            icon={ShieldCheck}
-            label="Audit Trail"
-            sub="Hash-chained log of every decision"
-            onClick={() => go('audit')}
-          />
-          <SheetRow
-            icon={Lightbulb}
-            label="How This Solves the Problem"
-            sub="The 5 requirements — and the screen for each"
-            onClick={() => go('how')}
-          />
-          {!isStandalone && (
-            <SheetRow
-              icon={isIOS ? Share : Download}
-              label={isIOS ? 'Install on iPhone' : 'Install MediStock App'}
-              sub={
-                isIOS
-                  ? 'Add to Home Screen for full-screen, offline use'
-                  : canInstall
-                    ? 'Add to your home screen for offline use'
-                    : 'Install from your browser menu when offered'
-              }
-              onClick={handleInstall}
-            />
-          )}
-          {isStandalone && (
-            <SheetRow
-              icon={Check}
-              label="App Installed"
-              sub="Running full-screen from your home screen"
-              onClick={onClose}
-            />
-          )}
-        </div>
+        <SheetNav
+          go={go}
+          isStandalone={isStandalone}
+          isIOS={isIOS}
+          canInstall={canInstall}
+          handleInstall={handleInstall}
+          onClose={onClose}
+        />
 
-        {showIosSteps && (showIosInstructions || isIOS) && (
-          <div className="mt-3 rounded-xl border border-cyan-400/15 bg-[#05081a] p-4 text-sm leading-relaxed text-slate-300">
-            <p className="font-bold text-white">Install on iPhone</p>
-            <ol className="mt-2 list-decimal space-y-1 pl-5">
-              <li>
-                Tap the <span className="font-bold text-cyan-300">Share</span> button in Safari.
-              </li>
-              <li>
-                Scroll down and tap{' '}
-                <span className="font-bold text-cyan-300">Add to Home Screen</span>.
-              </li>
-              <li>
-                Tap <span className="font-bold text-cyan-300">Add</span>. MediStock then opens
-                full-screen and works offline.
-              </li>
-            </ol>
-          </div>
-        )}
+        {showIosSteps && (showIosInstructions || isIOS) && <IosInstallSteps />}
       </div>
     </div>
   );
