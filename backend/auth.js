@@ -35,6 +35,14 @@ export function createSessionToken(user, secret, nowSeconds = Math.floor(Date.no
   return `${payloadPart}.${sign(payloadPart, secret)}`;
 }
 
+function isValidPayload(payload, nowSeconds) {
+  if (!payload || typeof payload.sub !== 'string' || payload.sub.length > 64) return false;
+  if (!['admin', 'operator', 'viewer'].includes(payload.role)) return false;
+  if (!Number.isFinite(payload.iat) || payload.iat > nowSeconds + 60) return false;
+  if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return false;
+  return payload.exp - payload.iat <= TOKEN_TTL_SECONDS;
+}
+
 export function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
   if (typeof token !== 'string') return null;
   const parts = token.split('.');
@@ -49,7 +57,5 @@ export function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.n
   } catch {
     return null;
   }
-  if (!payload || typeof payload.sub !== 'string' || typeof payload.role !== 'string') return null;
-  if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return null;
-  return payload;
+  return isValidPayload(payload, nowSeconds) ? payload : null;
 }

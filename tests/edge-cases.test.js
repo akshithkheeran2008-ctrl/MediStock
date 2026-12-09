@@ -335,12 +335,20 @@ describe('validateStock', () => {
 // unit cost (units and value reported separately).
 
 describe('projectedImpact', () => {
-  it('returns the five contracted fields for the shipped data', async () => {
+  it('returns the seven contracted fields for the shipped data', async () => {
     const projectedImpact = await loadProjectedImpact();
     const { stockouts, expiry, proposals } = analyseAll();
     const impact = projectedImpact({ stockouts, expiry, proposals });
     expect(Object.keys(impact).sort()).toEqual(
-      ['criticalResolved', 'daysCoverGained', 'transfers', 'wastageAvoidedUnits', 'wastageAvoidedValue'].sort()
+      [
+        'arrivingBeforeStockout',
+        'criticalResolved',
+        'daysCoverGained',
+        'totalTransportHours',
+        'transfers',
+        'wastageAvoidedUnits',
+        'wastageAvoidedValue'
+      ].sort()
     );
     expect(impact.transfers).toBe(23);
     // Raw sum of per-proposal gains is 241.15; the implementation rounds
@@ -373,9 +381,7 @@ describe('projectedImpact', () => {
     const after = projectedImpact({
       stockouts,
       expiry,
-      proposals: proposals.map((p) =>
-        p.id === 'TRF-004' ? { ...p, status: 'APPROVED' } : p
-      )
+      proposals: proposals.map((p) => (p.id === 'TRF-004' ? { ...p, status: 'APPROVED' } : p))
     });
     expect(after.transfers).toBe(before.transfers - 1);
     expect(after.daysCoverGained).toBeCloseTo(before.daysCoverGained - 16.8, 1);
@@ -392,7 +398,9 @@ describe('projectedImpact', () => {
       daysCoverGained: 0,
       criticalResolved: 0,
       wastageAvoidedValue: 0,
-      wastageAvoidedUnits: 0
+      wastageAvoidedUnits: 0,
+      arrivingBeforeStockout: 0,
+      totalTransportHours: 0
     });
   });
 });

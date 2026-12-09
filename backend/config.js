@@ -4,6 +4,8 @@
  */
 const DEV_SECRET = 'medistock-dev-only-secret-change-me-please';
 
+const DEMO_PASSWORDS = ['admin-demo-password', 'operator-demo-password', 'viewer-demo-password'];
+
 function collectEnvErrors(env, port, sessionSecret, dbPath) {
   const errors = [];
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -16,6 +18,14 @@ function collectEnvErrors(env, port, sessionSecret, dbPath) {
     errors.push('SESSION_SECRET is required in production');
   }
   if (dbPath.trim() === '') errors.push('DB_PATH must be a non-empty path');
+  if (env.NODE_ENV === 'production') {
+    const seed = [env.ADMIN_PASSWORD, env.OPERATOR_PASSWORD, env.VIEWER_PASSWORD];
+    if (seed.some((value) => !value || DEMO_PASSWORDS.includes(value))) {
+      errors.push(
+        'ADMIN_PASSWORD, OPERATOR_PASSWORD and VIEWER_PASSWORD must be set to non-demo values in production'
+      );
+    }
+  }
   return errors;
 }
 

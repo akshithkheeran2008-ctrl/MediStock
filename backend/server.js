@@ -15,6 +15,10 @@ import {
 
 const MAX_BODY_BYTES = 16 * 1024;
 const TRANSFER_ID = /^TRF-\d{3,}$/;
+// Fixed dummy credentials so unknown usernames run the same scrypt work as
+// known ones, avoiding a timing side channel for user enumeration.
+const DUMMY_SALT = 'medistock-dummy-salt';
+const DUMMY_HASH = '0'.repeat(128);
 const PERMISSIONS = {
   admin: new Set(['read', 'transfer:approve', 'transfer:deny']),
   operator: new Set(['read', 'transfer:approve', 'transfer:deny']),
@@ -86,15 +90,24 @@ export function createBackendServer({ db, sessionSecret }) {
   async function handleLogin(req, res) {
     const ip = req.socket.remoteAddress ?? 'unknown';
     const now = Date.now();
-    const attempts = (loginAttempts.get(ip) ?? []).filter((ts) => now - ts < 60_000);
+    // Prune expired entries so the map cannot grow without bound.
+    for (const [key, stamps] of loginAttempts) {
+      const fresh = stamps.filter((ts) => now - ts < 60_000);
+      if (fresh.length === 0) loginAttempts.delete(key);
+      else loginAttempts.set(key, fresh);
+    }
+    const attempts = loginAttempts.get(ip) ?? [];
     if (attempts.length >= 20) throw new BackendError(429, 'Too many login attempts');
     attempts.push(now);
     loginAttempts.set(ip, attempts);
     const { username, password } = validateLoginBody(await readJsonBody(req));
     const user = findUser(db, username);
-    // Always run a scrypt verification-shaped check path for known users;
-    // unknown users get the same generic error.
-    if (!user || !verifyPassword(password, user.password_salt, user.password_hash)) {
+    const passwordOk = verifyPassword(
+      password,
+      user ? user.password_salt : DUMMY_SALT,
+      user ? user.password_hash : DUMMY_HASH
+    );
+    if (!user || !passwordOk) {
       throw new BackendError(401, 'Invalid username or password');
     }
     sendJson(res, 200, {

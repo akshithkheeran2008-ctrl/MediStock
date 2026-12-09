@@ -71,6 +71,47 @@ export function mean(values) {
   return count === 0 ? 0 : sum / count;
 }
 
+/**
+ * Population standard deviation of finite values (daily demand variability).
+ * @param {number[]} values
+ * @returns {number}
+ */
+export function stdDev(values) {
+  if (!Array.isArray(values) || values.length === 0) return 0;
+  const avg = mean(values);
+  let sum = 0;
+  let count = 0;
+  for (const value of values) {
+    if (Number.isFinite(value)) {
+      sum += (value - avg) ** 2;
+      count += 1;
+    }
+  }
+  return count === 0 ? 0 : Math.sqrt(sum / count);
+}
+
+/**
+ * Safety stock for demand variability over the replenishment lead time:
+ * z * sigma_daily * sqrt(leadTimeDays), rounded up to whole units.
+ * @param {number[]} history
+ * @param {number} leadTimeDays
+ * @returns {number}
+ */
+export function safetyStockUnits(history, leadTimeDays) {
+  const lead = Number.isFinite(leadTimeDays) ? Math.max(0, leadTimeDays) : 0;
+  return Math.ceil(ENGINE_POLICY.safetyStockZ * stdDev(history) * Math.sqrt(lead));
+}
+
+/**
+ * Estimated road transport time in hours at the policy travel speed.
+ * @param {number} distanceKm
+ * @returns {number}
+ */
+export function transportHours(distanceKm) {
+  const km = Number.isFinite(distanceKm) ? Math.max(0, distanceKm) : 0;
+  return Math.round((km / ENGINE_POLICY.travelSpeedKmh) * 10) / 10;
+}
+
 // Date helpers — ISO 'YYYY-MM-DD' in, ISO out. Pure string math, no timezone.
 /**
  * @param {string} isoDate
@@ -96,17 +137,6 @@ const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', '
 export function formatDate(isoDate) {
   const [y = 1970, m = 1, d = 1] = String(isoDate).split('-').map(Number);
   return `${d} ${MONTHS[m - 1] ?? 'Jan'} ${y}`;
-}
-
-/**
- * @param {string} fromIso
- * @param {string} toIso
- * @returns {number}
- */
-export function daysBetween(fromIso, toIso) {
-  const [y1 = 1970, m1 = 1, d1 = 1] = String(fromIso).split('-').map(Number);
-  const [y2 = 1970, m2 = 1, d2 = 1] = String(toIso).split('-').map(Number);
-  return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000);
 }
 
 // Great-circle distance in km between two lat/lng points.

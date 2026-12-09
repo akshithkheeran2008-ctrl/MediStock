@@ -12,6 +12,8 @@ export const ENGINE_POLICY = Object.freeze({
   donorBufferDays: 30,
   procurementBufferDays: 14,
   travelSpeedKmh: 40,
+  // 95% in-stock service level for safety stock: z * sigma_daily * sqrt(lead time).
+  safetyStockZ: 1.65,
   earthRadiusKm: 6371
 });
 

@@ -1,5 +1,4 @@
 import React from 'react';
-import PropTypes from 'prop-types';
 import {
   LayoutDashboard,
   TrendingDown,
@@ -30,6 +29,7 @@ const ICON_MAP = {
   ShieldCheck: ShieldCheck
 };
 
+/** @param {{ isCollapsed: boolean }} props */
 function SidebarBrand({ isCollapsed }) {
   const handleNavigate = () => {
     window.location.hash = '#/dashboard';
@@ -57,11 +57,8 @@ function SidebarBrand({ isCollapsed }) {
     </button>
   );
 }
-SidebarBrand.propTypes = {
-  isCollapsed: PropTypes.bool.isRequired
-};
-
-function SidebarNavItem({ item, isCollapsed, isActive, badgeCount }) {
+/** @param {{ item: { id: string, label: string, icon: string }, isCollapsed: boolean, isActive: boolean, badgeCount?: number }} props */
+function SidebarNavItem({ item, isCollapsed, isActive, badgeCount = 0 }) {
   const { setPage } = useUi();
   const Icon = ICON_MAP[item.icon] || Box;
 
@@ -90,35 +87,20 @@ function SidebarNavItem({ item, isCollapsed, isActive, badgeCount }) {
     </button>
   );
 }
-SidebarNavItem.propTypes = {
-  item: PropTypes.shape({
-    id: PropTypes.string.isRequired,
-    label: PropTypes.string.isRequired,
-    icon: PropTypes.string.isRequired,
-    badge: PropTypes.any
-  }).isRequired,
-  isCollapsed: PropTypes.bool.isRequired,
-  isActive: PropTypes.bool.isRequired,
-  badgeCount: PropTypes.number
-};
+/** @param {any} supply */
+function badgeCountsFor({ stockouts, proposals, expiry }) {
+  return {
+    stockouts: stockouts.filter((/** @type {any} */ r) => r.band === 'CRITICAL').length,
+    expiry: expiry.length,
+    redistribution: proposals.filter((/** @type {any} */ p) => p.status === 'PENDING').length
+  };
+}
 
 export default function Sidebar() {
   const { page, sidebarCollapsed, setSidebarCollapsed } = useUi();
   const { stockouts, proposals, expiry } = useSupply();
 
-  const criticalCount = stockouts.filter((r) => r.band === 'CRITICAL').length;
-  const pendingCount = proposals.filter((p) => p.status === 'PENDING').length;
-  const expiringSoon = expiry.length;
-
-  const badgeCounts = {
-    stockouts: criticalCount,
-    expiry: expiringSoon,
-    redistribution: pendingCount,
-    procurement: 0,
-    dashboard: 0,
-    decisions: 0,
-    audit: 0
-  };
+  const badgeCounts = badgeCountsFor({ stockouts, proposals, expiry });
 
   return (
     <aside

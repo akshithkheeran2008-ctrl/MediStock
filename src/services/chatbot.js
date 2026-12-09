@@ -6,13 +6,7 @@
  * chatbot works offline and every number can be traced to the engine.
  */
 
-/**
- * @param {number} value
- * @returns {string}
- */
-function inr(value) {
-  return `₹${Math.round(value).toLocaleString('en-IN')}`;
-}
+import { inr } from './core.js';
 
 /**
  * @param {string} text
@@ -39,12 +33,136 @@ function normalize(text) {
 
 export const CHAT_SUGGESTIONS = [
   'What is critical today?',
+  'Why TRF-004?',
   'Which medicines expire soon?',
   'Show pending transfers',
   'Procurement cost?',
-  'Medicine X status',
-  'Facility A status'
+  'Medicine X status'
 ];
+
+/**
+ * Explain one transfer proposal from its engine fields.
+ * @param {any} p
+ * @returns {string}
+ */
+function explainProposal(p) {
+  return `${p.id}: ${p.reason} Reorder point ${p.reorderPoint} units (safety stock ${p.safetyStock}); status ${p.status}.`;
+}
+
+/**
+ * @param {string} q normalized question
+ * @param {ChatData} data
+ * @returns {string | null}
+ */
+function transferAnswer(q, data) {
+  const pending = data.proposals.filter((p) => p.status === 'PENDING');
+  const idMatch = /\btrf (\d{1,4})\b/.exec(q);
+  if (idMatch) {
+    const id = `TRF-${String(Number(idMatch[1])).padStart(3, '0')}`;
+    const proposal = data.proposals.find((p) => p.id === id);
+    return proposal
+      ? explainProposal(proposal)
+      : `No proposal ${id} exists. ${pending.length} transfers are pending.`;
+  }
+  if (q.includes('transfer') || q.includes('redistribut')) {
+    const top = pending
+      .slice(0, 3)
+      .map(
+        (p) =>
+          `${p.id}: ${p.qty} units of ${p.medicineName} from ${p.fromFacilityName} to ${p.toFacilityName}`
+      );
+    return `${pending.length} transfers are pending approval. Examples: ${top.join('; ')}. Ask "Why TRF-004?" for reasoning; approve/deny on Smart Redistribution.`;
+  }
+  return null;
+}
+
+/**
+ * @param {string} q
+ * @param {ChatData} data
+ * @returns {string | null}
+ */
+function medicineAnswer(q, data) {
+  const medicine = [...data.medicines]
+    .sort((a, b) => b.name.length - a.name.length)
+    .find((m) => q.includes(normalize(m.name)) || q.includes(normalize(m.id)));
+  if (!medicine || q.includes('expire')) return null;
+  const rows = data.stockouts
+    .filter((r) => r.medicineId === medicine.id)
+    .sort((a, b) => a.days - b.days);
+  if (rows.length === 0) return `${medicine.name} is not stocked anywhere (simulated).`;
+  if (q.includes('why') || q.includes('critical')) {
+    const worst = rows[0];
+    return (
+      `${medicine.name} is most at risk at ${worst.facilityName}: ${worst.stock} units at ${worst.avgDaily.toFixed(2)}/day = ${worst.days.toFixed(1)} days cover (${worst.band}), ` +
+      `stockout ${worst.stockoutDate}. Lead time ${worst.leadTimeDays} days, safety stock ${worst.safetyStock} units, reorder point ${worst.reorderPoint} — ` +
+      `current stock is ${worst.belowReorderPoint ? 'below' : 'above'} the reorder point, so ${worst.belowReorderPoint ? 'a transfer or order is needed now' : 'cover is adequate'}.`
+    );
+  }
+  const lines = rows.map(
+    (r) => `${r.facilityName}: ${r.stock} units, ${r.days.toFixed(1)} days cover (${r.band})`
+  );
+  return `${medicine.name} status — ${lines.join('; ')}.`;
+}
+
+/**
+ * @param {string} q
+ * @param {ChatData} data
+ * @returns {string | null}
+ */
+function facilityAnswer(q, data) {
+  const facility = data.facilities.find(
+    (f) =>
+      q.includes(normalize(f.name)) ||
+      q.includes(`facility ${f.id.toLowerCase()}`) ||
+      (f.shortName && q.includes(normalize(f.shortName)))
+  );
+  if (!facility || q.includes('critical') || q.includes('transfer')) return null;
+  const pending = data.proposals.filter((p) => p.status === 'PENDING');
+  const rows = data.stockouts.filter((r) => r.facilityId === facility.id);
+  const critical = rows.filter((r) => r.band === 'CRITICAL');
+  const worst = [...rows].sort((a, b) => a.days - b.days)[0];
+  const incoming = pending.filter((p) => p.toFacilityId === facility.id).length;
+  const outgoing = pending.filter((p) => p.fromFacilityId === facility.id).length;
+  return `${facility.name}: ${rows.length} stock lines, ${critical.length} critical. Worst is ${worst ? `${worst.medicineName} at ${worst.days.toFixed(1)} days` : 'none'}. Pending transfers: ${incoming} incoming, ${outgoing} outgoing.`;
+}
+
+/**
+ * @param {string} q
+ * @param {ChatData} data
+ * @returns {string | null}
+ */
+function topicAnswer(q, data) {
+  const { stockouts, expiry, proposals, procurement, kpis } = data;
+  const pending = proposals.filter((p) => p.status === 'PENDING');
+  if (q.includes('critical') || q.includes('stockout') || q.includes('shortage')) {
+    const lines = stockouts
+      .filter((r) => r.band === 'CRITICAL')
+      .sort((a, b) => a.days - b.days)
+      .slice(0, 5)
+      .map((r) => `${r.medicineName} at ${r.facilityName} (${r.days.toFixed(1)} days)`);
+    return `There are ${kpis.criticalCount} critical stockouts and ${kpis.predictedStockouts} predicted. Most urgent: ${lines.join('; ')}.`;
+  }
+  if (q.includes('expir') || q.includes('wastage') || q.includes('waste')) {
+    const lines = [...expiry]
+      .sort((a, b) => b.wastageValue - a.wastageValue)
+      .slice(0, 3)
+      .map((r) => `${r.medicineName} at ${r.facilityName} (${inr(r.wastageValue)} at risk)`);
+    return `${kpis.expiringSoon} batches expire in 30 days (${inr(kpis.wastageValue)} wastage risk). Highest: ${lines.join('; ')}.`;
+  }
+  if (q.includes('procure') || q.includes('order') || q.includes('cost') || q.includes('buy')) {
+    const late = procurement.filter((r) => r.arrivesAfterStockout).length;
+    return `${procurement.length} procurement recommendations total ${inr(kpis.totalProcurementCost)}; ${late} arrive after stockout, so transfers must cover those gaps. See Procurement Planning.`;
+  }
+  if (
+    q.includes('summary') ||
+    q.includes('status') ||
+    q.includes('today') ||
+    q.includes('overview')
+  ) {
+    return `Today (simulated): ${kpis.totalPairs} stock lines, ${kpis.criticalCount} critical, ${kpis.predictedStockouts} predicted, ${kpis.expiringSoon} expiring (${inr(kpis.wastageValue)} at risk), ${pending.length} pending transfers, procurement ${inr(kpis.totalProcurementCost)}.`;
+  }
+  return null;
+}
 
 /**
  * @param {string} question
@@ -53,90 +171,18 @@ export const CHAT_SUGGESTIONS = [
  */
 export function answerQuestion(question, data) {
   const q = normalize(question);
-  const { stockouts, expiry, proposals, procurement, kpis, facilities, medicines } = data;
-  const pending = proposals.filter((p) => p.status === 'PENDING');
-
+  const pending = data.proposals.filter((p) => p.status === 'PENDING');
   if (!q || /^(hi|hello|hey|namaste)\b/.test(q)) {
-    return `Hello! I am the MediStock Assistant. Right now there are ${kpis.criticalCount} critical stockouts, ${pending.length} pending transfers and ${kpis.expiringSoon} batches expiring soon (simulated data). Ask me about critical medicines, expiry, transfers, procurement, a medicine, or a facility.`;
+    return `Hello! ${data.kpis.criticalCount} critical stockouts, ${pending.length} pending transfers, ${data.kpis.expiringSoon} batches expiring soon (simulated). Ask about stockouts, expiry, transfers, procurement, a medicine, or a facility.`;
   }
-
   if (q.includes('help') || q.includes('what can you')) {
-    return 'You can ask: "What is critical today?", "Which medicines expire soon?", "Show pending transfers", "Procurement cost?", "Medicine X status", or "Facility A status". I answer from the live MediStock engine data.';
+    return 'Try: "What is critical today?", "Why TRF-004?", "Show pending transfers", "Procurement cost?"';
   }
-
-  // Medicine lookup (longest name match wins)
-  const medicine = [...medicines]
-    .sort((a, b) => b.name.length - a.name.length)
-    .find((m) => q.includes(normalize(m.name)) || q.includes(normalize(m.id)));
-  if (medicine && !q.includes('critical') && !q.includes('expire')) {
-    const rows = stockouts
-      .filter((r) => r.medicineId === medicine.id)
-      .sort((a, b) => a.days - b.days);
-    if (rows.length === 0) return `${medicine.name} is not stocked at any facility in the simulated data.`;
-    const lines = rows.map(
-      (r) => `${r.facilityName}: ${r.stock} units, ${r.days.toFixed(1)} days cover (${r.band})`
-    );
-    return `${medicine.name} status — ${lines.join('; ')}.`;
-  }
-
-  // Facility lookup
-  const facility = facilities.find(
-    (f) =>
-      q.includes(normalize(f.name)) ||
-      q.includes(`facility ${f.id.toLowerCase()}`) ||
-      (f.shortName && q.includes(normalize(f.shortName)))
+  return (
+    transferAnswer(q, data) ??
+    medicineAnswer(q, data) ??
+    facilityAnswer(q, data) ??
+    topicAnswer(q, data) ??
+    'No match. Try asking about critical stockouts, expiry, transfers, procurement, a medicine, or a facility.'
   );
-  if (facility && !q.includes('critical') && !q.includes('transfer')) {
-    const rows = stockouts.filter((r) => r.facilityId === facility.id);
-    const critical = rows.filter((r) => r.band === 'CRITICAL');
-    const worst = [...rows].sort((a, b) => a.days - b.days)[0];
-    const incoming = pending.filter((p) => p.toFacilityId === facility.id).length;
-    const outgoing = pending.filter((p) => p.fromFacilityId === facility.id).length;
-    return `${facility.name}: ${rows.length} stock lines, ${critical.length} critical. Worst is ${worst ? `${worst.medicineName} at ${worst.days.toFixed(1)} days` : 'none'}. Pending transfers: ${incoming} incoming, ${outgoing} outgoing.`;
-  }
-
-  if (q.includes('critical') || q.includes('stockout') || q.includes('shortage')) {
-    const critical = stockouts
-      .filter((r) => r.band === 'CRITICAL')
-      .sort((a, b) => a.days - b.days)
-      .slice(0, 5);
-    const lines = critical.map(
-      (r) => `${r.medicineName} at ${r.facilityName} (${r.days.toFixed(1)} days)`
-    );
-    return `There are ${kpis.criticalCount} critical stockouts and ${kpis.predictedStockouts} predicted stockouts. Most urgent: ${lines.join('; ')}. Open Predictive Stockouts for the full list.`;
-  }
-
-  if (q.includes('expir') || q.includes('wastage') || q.includes('waste')) {
-    const top = [...expiry].sort((a, b) => b.wastageValue - a.wastageValue).slice(0, 3);
-    const lines = top.map(
-      (r) => `${r.medicineName} at ${r.facilityName} (${inr(r.wastageValue)} at risk)`
-    );
-    return `${kpis.expiringSoon} batches expire within 30 days, with ${inr(kpis.wastageValue)} total wastage risk. Highest: ${lines.join('; ')}.`;
-  }
-
-  if (q.includes('transfer') || q.includes('redistribut')) {
-    const top = pending.slice(0, 3).map(
-      (p) =>
-        `${p.id}: ${p.quantity} units of ${p.medicineName} from ${p.fromFacilityName} to ${p.toFacilityName}`
-    );
-    return `${pending.length} transfers are pending approval. Examples: ${top.join('; ')}. Approve or deny them on the Smart Redistribution page — approval executes the stock move.`;
-  }
-
-  if (q.includes('procure') || q.includes('order') || q.includes('cost') || q.includes('buy')) {
-    return `${procurement.length} procurement recommendations total ${inr(kpis.totalProcurementCost)}. Open Procurement Planning to see quantities, lead times and arrival dates.`;
-  }
-
-  if (q.includes('simulation') || q.includes('scenario') || q.includes('what if')) {
-    return 'Open Scenario Simulation to test demand surges, shipment delays, expiry waves and emergency procurement against the baseline. Simulations never change the original data.';
-  }
-
-  if (q.includes('network') || q.includes('map') || q.includes('route')) {
-    return `Open Supply Network to see all ${facilities.length} facilities and ${pending.length} pending transfer routes with risk status per facility.`;
-  }
-
-  if (q.includes('summary') || q.includes('status') || q.includes('today') || q.includes('overview')) {
-    return `Today (simulated): ${kpis.totalPairs} stock lines, ${kpis.criticalCount} critical, ${kpis.predictedStockouts} predicted stockouts, ${kpis.expiringSoon} expiring batches (${inr(kpis.wastageValue)} wastage risk), ${pending.length} pending transfers, procurement ${inr(kpis.totalProcurementCost)}.`;
-  }
-
-  return 'I could not match that to MediStock data. Try asking about critical stockouts, expiry, pending transfers, procurement cost, a medicine name, or a facility name.';
 }

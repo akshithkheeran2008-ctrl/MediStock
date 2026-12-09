@@ -26,7 +26,9 @@ export function planProcurement(stock, stockouts, leadTimeDeltaDays = 0) {
     const fac = facilityById(s.facilityId);
     if (!fac || !med) continue; // every stockout references a known facility + medicine
     const qty = Math.ceil(
-      (Math.max(0, med.leadTimeDays + leadDelta) + ENGINE_POLICY.procurementBufferDays) * s.avgDaily - s.stock
+      (Math.max(0, med.leadTimeDays + leadDelta) + ENGINE_POLICY.procurementBufferDays) *
+        s.avgDaily -
+        s.stock
     );
     if (qty <= 0) continue;
     const effectiveLeadTime = Math.max(0, med.leadTimeDays + leadDelta);
@@ -47,6 +49,10 @@ export function planProcurement(stock, stockouts, leadTimeDeltaDays = 0) {
       stockoutDate: s.stockoutDate,
       arrivalDate,
       arrivesAfterStockout,
+      safetyStock: s.safetyStock ?? 0,
+      reorderPoint: s.reorderPoint ?? 0,
+      belowReorderPoint: s.belowReorderPoint ?? false,
+      stockoutGapDays: Math.max(0, Math.round((effectiveLeadTime - s.days) * 10) / 10),
       daysToStockout: s.days,
       band: s.band,
       reason

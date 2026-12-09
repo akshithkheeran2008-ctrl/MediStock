@@ -7,7 +7,7 @@
  *   transfer qty = min(shortage need, surplus above the donor buffer)
  *   need = (lead time + procurement buffer) x avg daily consumption - stock
  */
-import { mean, daysToStockout, haversineKm } from './core.js';
+import { mean, daysToStockout, haversineKm, transportHours } from './core.js';
 import { ENGINE_POLICY } from '../constants/policy.js';
 import { facilityById, medicineById } from '../data/index.js';
 
@@ -68,6 +68,28 @@ function buildDonorIndex(stock) {
 }
 
 /**
+ * Earliest-expiring surplus first (FEFO), then nearest facility.
+ * @param {DonorCandidate[]} donors
+ * @param {import('./types.js').StockoutRow} shortage
+ * @param {{ lat: number, lng: number }} destination
+ * @returns {(DonorCandidate & { distanceKm: number }) | undefined}
+ */
+function bestDonor(donors, shortage, destination) {
+  const candidates = donors
+    .filter((candidate) => candidate.facilityId !== shortage.facilityId)
+    .map((candidate) => ({
+      ...candidate,
+      distanceKm: Math.round(
+        haversineKm(destination.lat, destination.lng, candidate.lat, candidate.lng)
+      )
+    }));
+  candidates.sort(
+    (a, b) => a.earliestExpiryDays - b.earliestExpiryDays || a.distanceKm - b.distanceKm
+  );
+  return candidates[0];
+}
+
+/**
  * @param {import('./types.js').StockRecord[]} stock
  * @param {import('./types.js').StockoutRow[]} stockouts
  * @param {number} [leadTimeDeltaDays] scenario-only shipment delay / emergency lead-time change
@@ -89,36 +111,27 @@ export function matchRedistribution(stock, stockouts, leadTimeDeltaDays = 0) {
     if (!medicine || !destination) continue;
 
     const need = Math.floor(
-      (Math.max(0, medicine.leadTimeDays + leadDelta) + ENGINE_POLICY.procurementBufferDays) * shortage.avgDaily -
+      (Math.max(0, medicine.leadTimeDays + leadDelta) + ENGINE_POLICY.procurementBufferDays) *
+        shortage.avgDaily -
         shortage.stock
     );
     if (need <= 0) continue;
 
-    const candidates = (donorsByMedicine.get(shortage.medicineId) ?? [])
-      .filter((candidate) => candidate.facilityId !== shortage.facilityId)
-      .map((candidate) => ({
-        ...candidate,
-        distanceKm: Math.round(
-          haversineKm(destination.lat, destination.lng, candidate.lat, candidate.lng)
-        )
-      }));
-    if (candidates.length === 0) continue;
-
-    // Earliest-expiring surplus first (FEFO), then nearest facility.
-    candidates.sort(
-      (a, b) => a.earliestExpiryDays - b.earliestExpiryDays || a.distanceKm - b.distanceKm
-    );
-    const best = candidates[0];
+    const best = bestDonor(donorsByMedicine.get(shortage.medicineId) ?? [], shortage, destination);
     if (!best) continue;
 
     const qty = Math.min(need, best.surplusQty);
+    const travelHours = transportHours(best.distanceKm);
+    const destinationDaysAfter =
+      shortage.avgDaily > 0 ? (shortage.stock + qty) / shortage.avgDaily : shortage.days;
     if (qty <= 0) continue;
     n += 1;
     const reason =
       `${destination.name} consumes ${shortage.avgDaily.toFixed(2)}/day of ${medicine.name} and has ${shortage.stock} units left — ` +
       `runs out in ${shortage.days.toFixed(1)} days. ${best.facilityName} holds surplus stock (${best.surplusQty} units above its ${ENGINE_POLICY.donorBufferDays}-day buffer), ` +
       `including batch ${best.sourceBatchId} expiring in ${best.earliestExpiryDays} days. ` +
-      `Transfer ${qty} units over ${best.distanceKm} km to cover ${destination.name} until its next order arrives.`;
+      `Transfer ${qty} units over ${best.distanceKm} km (about ${travelHours} h transport); ` +
+      `cover rises to ${destinationDaysAfter.toFixed(1)} days.`;
 
     proposals.push({
       id: `TRF-${String(n).padStart(3, '0')}`,
@@ -134,6 +147,11 @@ export function matchRedistribution(stock, stockouts, leadTimeDeltaDays = 0) {
       sourceBatchId: best.sourceBatchId,
       sourceExpiryDays: best.earliestExpiryDays,
       daysToStockout: shortage.days,
+      transportHours: travelHours,
+      arrivesBeforeStockout: travelHours < shortage.days * 24,
+      destinationDaysAfter: Math.round(destinationDaysAfter * 10) / 10,
+      safetyStock: shortage.safetyStock ?? 0,
+      reorderPoint: shortage.reorderPoint ?? 0,
       status: 'PENDING',
       reason
     });

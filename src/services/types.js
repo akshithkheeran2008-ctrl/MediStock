@@ -75,6 +75,10 @@
  * @property {number} trendPct
  * @property {number[]} history
  * @property {number} leadTimeDays
+ * @property {number} demandStdDev - daily demand variability (population std dev)
+ * @property {number} safetyStock - z * sigma * sqrt(lead time), whole units
+ * @property {number} reorderPoint - lead-time demand + safety stock
+ * @property {boolean} belowReorderPoint
  * @property {number} unitCost
  * @property {string} explanation
  */
@@ -114,6 +118,11 @@
  * @property {string} sourceBatchId
  * @property {number} sourceExpiryDays
  * @property {number} daysToStockout
+ * @property {number} transportHours - estimated road time at policy speed
+ * @property {boolean} arrivesBeforeStockout
+ * @property {number} destinationDaysAfter - destination cover after transfer
+ * @property {number} safetyStock - destination safety stock (units)
+ * @property {number} reorderPoint - destination reorder point (units)
  * @property {ProposalStatus} status
  * @property {string} reason
  */
@@ -131,6 +140,10 @@
  * @property {string} stockoutDate
  * @property {string} arrivalDate
  * @property {boolean} arrivesAfterStockout
+ * @property {number} safetyStock
+ * @property {number} reorderPoint
+ * @property {boolean} belowReorderPoint
+ * @property {number} stockoutGapDays - days stocked out before arrival (0 if none)
  * @property {number} daysToStockout
  * @property {RiskBand} band
  * @property {string} reason

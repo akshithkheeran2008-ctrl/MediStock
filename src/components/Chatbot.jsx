@@ -18,13 +18,20 @@ export default function Chatbot() {
     {
       id: 0,
       role: 'assistant',
-      text: 'Hello! Ask me about critical stockouts, expiry risk, pending transfers, procurement, a medicine, or a facility.'
+      text: 'Hello! Ask about stockouts, expiry, transfers, or procurement.'
     }
   ]);
   /** @type {React.RefObject<HTMLDivElement | null>} */
   const listRef = useRef(null);
   /** @type {React.RefObject<HTMLInputElement | null>} */
   const inputRef = useRef(null);
+  /** @type {React.RefObject<HTMLButtonElement | null>} */
+  const toggleRef = useRef(null);
+
+  const close = () => {
+    setOpen(false);
+    if (toggleRef.current) toggleRef.current.focus();
+  };
 
   useEffect(() => {
     if (open && inputRef.current) inputRef.current.focus();
@@ -55,24 +62,35 @@ export default function Chatbot() {
     <>
       <button
         type="button"
-        onClick={() => setOpen((v) => !v)}
+        ref={toggleRef}
+        onClick={() => (open ? close() : setOpen(true))}
         aria-expanded={open}
+        aria-controls="medistock-chat-panel"
+        aria-haspopup="dialog"
         aria-label={open ? 'Close MediStock Assistant chatbot' : 'Open MediStock Assistant chatbot'}
-        className="btn-neon fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full shadow-glow md:bottom-6 md:right-6"
+        className="btn-neon fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
       >
-        {open ? <X className="h-6 w-6" aria-hidden="true" /> : <MessageCircle className="h-6 w-6" aria-hidden="true" />}
+        {open ? (
+          <X className="h-6 w-6" aria-hidden="true" />
+        ) : (
+          <MessageCircle className="h-6 w-6" aria-hidden="true" />
+        )}
       </button>
 
       {open && (
         <section
+          id="medistock-chat-panel"
           role="dialog"
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') close();
+          }}
           aria-modal="false"
           aria-label="MediStock Assistant chatbot"
           className="panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
         >
           <header className="border-b border-cyan-400/10 px-4 py-3">
             <h2 className="text-sm font-bold text-white">MediStock Assistant</h2>
-            <p className="text-xs text-slate-400">Answers from live engine data · simulated demo</p>
+            <p className="text-xs text-slate-400">Simulated demo data</p>
           </header>
 
           <div
@@ -101,7 +119,7 @@ export default function Chatbot() {
                 key={s}
                 type="button"
                 onClick={() => ask(s)}
-                className="min-h-[36px] rounded-full border border-cyan-400/20 px-2.5 py-1 text-xs text-cyan-200 transition hover:bg-cyan-400/10 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+                className="min-h-[44px] rounded-full border border-cyan-400/20 px-2.5 py-1 text-xs text-cyan-200 hover:bg-cyan-400/10 focus:outline-none focus:ring-2 focus:ring-cyan-300"
               >
                 {s}
               </button>
@@ -123,7 +141,7 @@ export default function Chatbot() {
               ref={inputRef}
               value={input}
               onChange={(e) => setInput(e.target.value)}
-              placeholder="Ask about stock, expiry, transfers…"
+              placeholder="Ask MediStock…"
               className="min-h-[44px] flex-1 rounded-xl border border-cyan-400/20 bg-white/[0.03] px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-300"
             />
             <button

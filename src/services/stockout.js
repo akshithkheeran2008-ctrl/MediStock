@@ -4,7 +4,16 @@
  * days-to-stockout = current stock / average daily consumption (mean of the
  * 30-day history). Risk bands are documented in core.js.
  */
-import { mean, daysToStockout, riskBand, addDays, SIM_DATE, RISK_BANDS } from './core.js';
+import {
+  mean,
+  stdDev,
+  safetyStockUnits,
+  daysToStockout,
+  riskBand,
+  addDays,
+  SIM_DATE,
+  RISK_BANDS
+} from './core.js';
 import { ENGINE_POLICY } from '../constants/policy.js';
 import { facilityById, medicineById } from '../data/index.js';
 
@@ -28,14 +37,17 @@ export function analyseStockouts(stock) {
     const prev7 = mean(history.slice(-trendWindow * 2, -trendWindow));
     const trendPct = prev7 > 0 ? ((last7 - prev7) / prev7) * 100 : 0;
     const stockoutDate = addDays(SIM_DATE, Math.floor(days));
+    const demandStdDev = stdDev(history);
+    const safetyStock = safetyStockUnits(history, med.leadTimeDays);
+    const reorderPoint = Math.ceil(avgDaily * med.leadTimeDays + safetyStock);
     const explanation =
       `${fac.name} consumes ${avgDaily.toFixed(2)} units/day of ${med.name}. ` +
       `Current stock is ${s.stock} units, so it lasts ${days.toFixed(1)} days — ` +
       `stockout expected ${stockoutDate}. ` +
       (band === 'CRITICAL'
-        ? `Only ${Math.floor(days)} days of cover remain; immediate action is required.`
+        ? `Only ${Math.floor(days)} days of cover remain; act immediately.`
         : band === 'HIGH'
-          ? `Cover is under ${RISK_BANDS.HIGH} days; a transfer or order must be placed now.`
+          ? `Cover is under ${RISK_BANDS.HIGH} days; transfer or order now.`
           : band === 'MEDIUM'
             ? `Cover is under ${RISK_BANDS.MEDIUM} days; plan replenishment within the week.`
             : `Cover is comfortable at more than ${RISK_BANDS.MEDIUM} days.`);
@@ -54,6 +66,10 @@ export function analyseStockouts(stock) {
       trendPct,
       history,
       leadTimeDays: med.leadTimeDays,
+      demandStdDev,
+      safetyStock,
+      reorderPoint,
+      belowReorderPoint: s.stock <= reorderPoint,
       unitCost: med.unitCost,
       explanation
     });
