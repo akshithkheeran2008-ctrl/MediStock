@@ -7,12 +7,6 @@
     --font-display: 'Sora', 'Orbitron', sans-serif;
     /* Neo-glassmorphism neon palette */
     --navy: #05081a;
-    --navy-2: #0a0f24;
-    --neon-blue: #3b82f6;
-    --neon-cyan: #22d3ee;
-    --neon-teal: #2dd4bf;
-    --neon-violet: #8b5cf6;
-    --neon-mint: #34d399;
   }
 
   body {
@@ -29,23 +23,6 @@
 
 .font-mono {
   font-family: var(--font-mono), 'JetBrains Mono', monospace;
-}
-
-/* Deep navy scale (replaces the old abyss scale) */
-.bg-abyss-950 {
-  background-color: #05081a;
-}
-.bg-abyss-900 {
-  background-color: #0a0f24;
-}
-.bg-abyss-850 {
-  background-color: #0d1530;
-}
-.bg-abyss-800 {
-  background-color: #12203f;
-}
-.bg-abyss-600 {
-  background-color: #1e3a5f;
 }
 
 /* App shell background — dark navy with a soft aurora wash (electric blue,
@@ -178,18 +155,6 @@ table td:last-child {
   background-clip: text;
   color: transparent;
 }
-.text-gradient-violet {
-  background: linear-gradient(100deg, #a78bfa, #22d3ee 60%, #34d399);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
-.text-gradient-mint {
-  background: linear-gradient(100deg, #2dd4bf, #34d399 60%, #a3e635);
-  -webkit-background-clip: text;
-  background-clip: text;
-  color: transparent;
-}
 
 /* Primary neon button — blue → cyan → violet gradient with glow. */
 .btn-neon {
@@ -245,6 +210,16 @@ table td:last-child {
   box-shadow: 0 0 18px -4px rgba(34, 211, 238, 0.5);
 }
 
+/* Accessibility (real-browser axe, e2e/a11y.spec.js): white text on
+   Tailwind rose-500 (#ff2056) is only 3.75:1, below the 4.5:1 AA minimum
+   for the small bold badge/button text that uses it. Darkening the solid
+   rose fill one step to rose-600 (#e11d48, 4.70:1) keeps the neon look
+   while passing color-contrast. Translucent rose tints (bg-rose-500/20
+   etc.) are separate utilities and are unaffected. */
+.bg-rose-500 {
+  background-color: #e11d48;
+}
+
 /* Status badges — a soft glow in the badge's own semantic colour. */
 span[class*='ring-1'] {
   filter: drop-shadow(0 0 6px currentColor);
@@ -262,9 +237,6 @@ span[class*='ring-1'] {
 .shadow-glow-red {
   box-shadow: 0 0 24px -4px rgba(244, 63, 94, 0.55);
 }
-.shadow-glow-violet {
-  box-shadow: 0 0 24px -4px rgba(139, 92, 246, 0.55);
-}
 
 @keyframes blink {
   50% {
@@ -273,20 +245,6 @@ span[class*='ring-1'] {
 }
 .animate-blink {
   animation: 1s step-end infinite blink;
-}
-
-/* Slow breathing glow for live indicators. */
-@keyframes breathe {
-  0%,
-  100% {
-    opacity: 0.65;
-  }
-  50% {
-    opacity: 1;
-  }
-}
-.animate-breathe {
-  animation: 2.4s ease-in-out infinite breathe;
 }
 
 /* CRT Scanlines */
@@ -332,12 +290,6 @@ span[class*='ring-1'] {
   }
 }
 
-@keyframes dash {
-  to {
-    stroke-dashoffset: -40px;
-  }
-}
-
 /* Animation utilities */
 .animate-sweep {
   animation: 4s linear infinite sweep;
@@ -350,10 +302,6 @@ span[class*='ring-1'] {
 }
 .animate-ticker:hover {
   animation-play-state: paused;
-}
-
-.animate-dash {
-  animation: 1.2s linear infinite dash;
 }
 
 /* Scrollbar styling */
@@ -395,9 +343,7 @@ span[class*='ring-1'] {
   }
   .animate-sweep,
   .animate-ticker,
-  .animate-dash,
   .animate-blink,
-  .animate-breathe,
   .animate-spin,
   .animate-pulse {
     animation: none !important;

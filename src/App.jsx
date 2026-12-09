@@ -1,4 +1,4 @@
-import React, { lazy, Suspense, useState } from 'react';
+import { lazy, Suspense, useState } from 'react';
 import { useSupply, useUi } from './context/AppContext';
 import BootScreen from './components/BootScreen.jsx';
 import Sidebar from './components/Sidebar.jsx';

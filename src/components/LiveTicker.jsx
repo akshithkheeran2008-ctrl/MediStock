@@ -1,4 +1,3 @@
-import React from 'react';
 import { useSupply } from '../context/AppContext';
 
 export default function LiveTicker() {
@@ -36,20 +35,15 @@ export default function LiveTicker() {
         SIMULATED DATA
       </span>
       <div className="flex-1 overflow-hidden whitespace-nowrap [mask-image:linear-gradient(to_right,transparent,black_10%,black_90%,transparent)]">
-        <div className="animate-ticker inline-block">
-          {items.map((item, idx) => (
-            <span key={idx} className="mx-6 font-mono text-[11px] text-slate-300">
-              {item}
-            </span>
-          ))}
-        </div>
-        <div className="animate-ticker inline-block">
-          {items.map((item, idx) => (
-            <span key={idx} className="mx-6 font-mono text-[11px] text-slate-300">
-              {item}
-            </span>
-          ))}
-        </div>
+        {[0, 1].map((copy) => (
+          <div key={copy} className="animate-ticker inline-block" aria-hidden={copy === 1 || undefined}>
+            {items.map((item, idx) => (
+              <span key={idx} className="mx-6 font-mono text-[11px] text-slate-300">
+                {item}
+              </span>
+            ))}
+          </div>
+        ))}
       </div>
     </div>
   );

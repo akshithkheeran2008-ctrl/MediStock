@@ -1,4 +1,4 @@
-import React, { memo } from 'react';
+import { memo } from 'react';
 
 /**
  * Shared pager for long lists (Stockouts table, audit log). Renders nothing
@@ -11,6 +11,9 @@ import React, { memo } from 'react';
  * @param {number} props.totalPages
  * @param {(next: number) => void} props.onPage
  */
+const BUTTON_CLASS =
+  'min-h-[44px] cursor-pointer rounded-lg border border-cyan-400/30 px-4 py-2 font-mono text-xs font-bold text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40';
+
 function Pagination({ page, totalPages, onPage }) {
   if (totalPages <= 1) return null;
   return (
@@ -23,7 +26,7 @@ function Pagination({ page, totalPages, onPage }) {
         aria-label="Previous page"
         disabled={page <= 1}
         onClick={() => onPage(page - 1)}
-        className="min-h-[44px] cursor-pointer rounded-lg border border-cyan-400/30 px-4 py-2 font-mono text-xs font-bold text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+        className={BUTTON_CLASS}
       >
         ← Previous
       </button>
@@ -35,7 +38,7 @@ function Pagination({ page, totalPages, onPage }) {
         aria-label="Next page"
         disabled={page >= totalPages}
         onClick={() => onPage(page + 1)}
-        className="min-h-[44px] cursor-pointer rounded-lg border border-cyan-400/30 px-4 py-2 font-mono text-xs font-bold text-cyan-300 transition hover:bg-cyan-400/10 disabled:cursor-not-allowed disabled:opacity-40"
+        className={BUTTON_CLASS}
       >
         Next →
       </button>

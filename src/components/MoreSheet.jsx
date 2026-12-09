@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import { useState, useRef } from 'react';
 import {
   BrainCircuit,
   ShieldCheck,
@@ -51,44 +51,20 @@ function SheetRow({ icon: Icon, label, sub, onClick, badge }) {
 }
 
 function SheetNav({ go, isStandalone, isIOS, canInstall, handleInstall, onClose }) {
+  /** @type {Array<[any, string, string, string]>} */
+  const rows = [
+    [BrainCircuit, 'AI Decision Intelligence', 'Why each risk exists and what fixes it', 'decisions'],
+    [GitCompareArrows, 'Compare', 'Facilities, medicines and transfers side by side', 'compare'],
+    [BrainCircuit, 'Scenario Simulation', 'What-if scenarios', 'simulation'],
+    [ArrowLeftRight, 'Supply Network', 'Facilities and routes', 'network'],
+    [ShieldCheck, 'Audit Trail', 'Hash-chained log of every decision', 'audit'],
+    [Lightbulb, 'How This Solves the Problem', 'The 5 requirements — and the screen for each', 'how']
+  ];
   return (
     <div className="space-y-1">
-      <SheetRow
-        icon={BrainCircuit}
-        label="AI Decision Intelligence"
-        sub="Why each risk exists and what fixes it"
-        onClick={() => go('decisions')}
-      />
-      <SheetRow
-        icon={GitCompareArrows}
-        label="Compare"
-        sub="Facilities, medicines and transfers side by side"
-        onClick={() => go('compare')}
-      />
-      <SheetRow
-        icon={BrainCircuit}
-        label="Scenario Simulation"
-        sub="What-if scenarios"
-        onClick={() => go('simulation')}
-      />
-      <SheetRow
-        icon={ArrowLeftRight}
-        label="Supply Network"
-        sub="Facilities and routes"
-        onClick={() => go('network')}
-      />
-      <SheetRow
-        icon={ShieldCheck}
-        label="Audit Trail"
-        sub="Hash-chained log of every decision"
-        onClick={() => go('audit')}
-      />
-      <SheetRow
-        icon={Lightbulb}
-        label="How This Solves the Problem"
-        sub="The 5 requirements — and the screen for each"
-        onClick={() => go('how')}
-      />
+      {rows.map(([icon, label, sub, page]) => (
+        <SheetRow key={page} icon={icon} label={label} sub={sub} onClick={() => go(page)} />
+      ))}
       {!isStandalone && (
         <SheetRow
           icon={isIOS ? Share : Download}

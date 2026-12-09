@@ -1,4 +1,3 @@
-import React from 'react';
 import { MapPin, Navigation, Loader2 } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import { useNearestFacilities } from '../hooks/useNearestFacilities.js';
@@ -10,12 +9,20 @@ import { useNearestFacilities } from '../hooks/useNearestFacilities.js';
  * geolocation is denied or unavailable, the card says so and shows the
  * facilities without distances — never a crash, never a fake location.
  */
+/** Critical-stockout count per facility, in one pass over the rows. */
+function countCriticalByFacility(stockouts) {
+  const counts = new Map();
+  for (const r of stockouts) {
+    if (r.band === 'CRITICAL') counts.set(r.facilityId, (counts.get(r.facilityId) ?? 0) + 1);
+  }
+  return counts;
+}
+
 export default function NearestFacilities() {
   const { facilities, stockouts } = useSupply();
   const { status, sorted, error, locate } = useNearestFacilities(facilities);
 
-  const criticalByFacility = (facilityId) =>
-    stockouts.filter((r) => r.facilityId === facilityId && r.band === 'CRITICAL').length;
+  const criticalByFacility = countCriticalByFacility(stockouts);
 
   const list =
     status === 'ready' ? sorted : facilities.map((facility) => ({ ...facility, distanceKm: null }));
@@ -59,7 +66,7 @@ export default function NearestFacilities() {
 
       <ul className="space-y-2">
         {list.map((f, idx) => {
-          const critical = criticalByFacility(f.id);
+          const critical = criticalByFacility.get(f.id) ?? 0;
           return (
             <li
               key={f.id}

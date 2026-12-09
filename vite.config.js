@@ -69,11 +69,24 @@ export default defineConfig({
   },
   build: {
     chunkSizeWarningLimit: 1200,
+    // No modulepreload polyfill: every browser in Vite's baseline target
+    // (Chrome 64+, Firefox 115+, Safari 17+) supports modulepreload
+    // natively, so the polyfill was dead weight in the entry chunk.
+    modulePreload: { polyfill: false },
     rollupOptions: {
       output: {
+        // All third-party code (React, ReactDOM, scheduler, lucide icons)
+        // in one vendor chunk: it changes only on dependency upgrades, so
+        // it stays cached across app deploys, and one chunk compresses
+        // better than splitting icons across the lazy page chunks.
         manualChunks(id) {
-          if (id.includes('node_modules/react') || id.includes('node_modules/react-dom')) {
+          if (id.includes('node_modules/')) {
             return 'vendor';
+          }
+          // Shared page primitives in one chunk instead of three tiny
+          // ones: fewer requests and better gzip dictionary sharing.
+          if (/components\/(ui|SectionHeader|Pagination)\.jsx$/.test(id)) {
+            return 'shared';
           }
         }
       }

@@ -53,7 +53,8 @@
 - **Frontend demo has no authentication.** Anyone who opens the public app
   can approve or deny transfers in demo state. The local backend does have
   login, signed sessions, and server-side RBAC (admin/operator/viewer),
-  but it is not deployed and the frontend does not call it.
+  but it is not deployed; the frontend calls it only when built with
+  `VITE_API_URL` set (graceful local fallback otherwise).
 - **Backend is local only.** It has login rate limiting and server-side
   validation, but no TLS, managed identity provider, hosted database,
   backups, or penetration testing. Demo seed passwords must be replaced
@@ -80,9 +81,13 @@
 
 Backend-ready contracts exist in `src/backend/contracts.js`, and a real
 local backend implementation lives in `backend/` (auth, RBAC, SQLite
-persistence, atomic transfer execution, hash-chained audit). It is
-deliberately **not wired into the public demo** and is not deployed.
-See `docs/production-readiness.md`.
+persistence, atomic transfer execution, hash-chained audit, logout with
+server-side token revocation). It is not deployed; the public demo stays
+simulated unless built with `VITE_API_URL`. When that points to a
+cross-origin backend, add that exact origin (never `*`) to CSP
+`connect-src` in all three of `index.html`, `vercel.json`, and
+`netlify.toml`, and list the exact frontend origin in the backend's
+`CORS_ORIGIN`. See `docs/production-readiness.md`.
 
 ## If you deploy this beyond a demo
 

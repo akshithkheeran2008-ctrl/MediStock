@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import {
   Search,
   Bell,
@@ -28,11 +28,8 @@ function LiveClock() {
   );
 }
 
-function NotificationDropdown({ onNavigate }) {
+function NotificationDropdown({ onNavigate, criticals, criticalCount }) {
   const [isOpen, setIsOpen] = useState(false);
-  const { stockouts } = useSupply();
-  const criticals = stockouts.filter((r) => r.band === 'CRITICAL').slice(0, 5);
-  const criticalCount = stockouts.filter((r) => r.band === 'CRITICAL').length;
 
   const handleSelect = (targetPage) => {
     onNavigate(targetPage);
@@ -119,7 +116,8 @@ export default function Header() {
   const { setPage, setCommandPaletteOpen, auditLogs } = useUi();
   const { stockouts } = useSupply();
   const online = useOnlineStatus();
-  const criticalCount = stockouts.filter((r) => r.band === 'CRITICAL').length;
+  const criticals = stockouts.filter((r) => r.band === 'CRITICAL');
+  const criticalCount = criticals.length;
 
   return (
     <header className="sticky top-0 z-40 flex h-[calc(4rem+env(safe-area-inset-top))] items-center justify-between gap-3 border-b border-violet-400/15 bg-[#05081a]/75 px-4 pt-[env(safe-area-inset-top)] backdrop-blur-xl md:px-6">
@@ -175,7 +173,11 @@ export default function Header() {
         </div>
 
         <LiveClock />
-        <NotificationDropdown onNavigate={setPage} />
+        <NotificationDropdown
+          onNavigate={setPage}
+          criticals={criticals.slice(0, 5)}
+          criticalCount={criticalCount}
+        />
 
         <div className="glass-input flex items-center gap-2 rounded-lg py-1.5 pl-1.5 pr-2">
           <div className="grid h-7 w-7 place-items-center rounded-md bg-gradient-to-br from-blue-500 via-cyan-400 to-violet-500 font-display text-[11px] font-bold text-white shadow-glow">

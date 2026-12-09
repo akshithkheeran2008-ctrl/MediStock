@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import {
   LayoutDashboard,
   TrendingDown,
@@ -7,7 +7,8 @@ import {
   ShoppingCart,
   MoreHorizontal
 } from 'lucide-react';
-import { useUi, useSupply } from '../context/AppContext';
+import { useUi } from '../context/AppContext';
+import { useBadgeCounts } from '../hooks/useBadgeCounts.js';
 import MoreSheet from './MoreSheet.jsx';
 
 /**
@@ -18,22 +19,16 @@ import MoreSheet from './MoreSheet.jsx';
  */
 const TABS = [
   { id: 'dashboard', label: 'Home', icon: LayoutDashboard, badge: null },
-  { id: 'stockouts', label: 'Stockouts', icon: TrendingDown, badge: 'critical' },
-  { id: 'expiry', label: 'Expiry', icon: Hourglass, badge: 'expiring' },
-  { id: 'redistribution', label: 'Transfers', icon: ArrowLeftRight, badge: 'pending' },
+  { id: 'stockouts', label: 'Stockouts', icon: TrendingDown, badge: 'stockouts' },
+  { id: 'expiry', label: 'Expiry', icon: Hourglass, badge: 'expiry' },
+  { id: 'redistribution', label: 'Transfers', icon: ArrowLeftRight, badge: 'redistribution' },
   { id: 'procurement', label: 'Orders', icon: ShoppingCart, badge: null }
 ];
 
 export default function BottomTabBar() {
   const { page, setPage } = useUi();
-  const { stockouts, proposals, expiry } = useSupply();
+  const badges = useBadgeCounts();
   const [moreOpen, setMoreOpen] = useState(false);
-
-  const badges = {
-    critical: stockouts.filter((r) => r.band === 'CRITICAL').length,
-    expiring: expiry.length,
-    pending: proposals.filter((p) => p.status === 'PENDING').length
-  };
 
   return (
     <>

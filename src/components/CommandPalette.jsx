@@ -1,35 +1,20 @@
-import React, { useState, useMemo, useRef, useEffect } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import {
   Search,
-  LayoutDashboard,
-  TrendingDown,
-  Hourglass,
-  ArrowLeftRight,
-  ShoppingCart,
-  BrainCircuit,
   ShieldCheck,
   Pill,
   CornerDownLeft,
   MousePointer2,
   ShieldAlert,
-  Box,
   Cross
 } from 'lucide-react';
 import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext';
 import { validateSearchQuery } from '../security/validators.js';
 import { useDialogAccessibility } from '../hooks/useDialogAccessibility.js';
+import { NAV_ICONS, FALLBACK_NAV_ICON } from './navIcons.js';
 
-const ICON_MAP = {
-  LayoutDashboard: LayoutDashboard,
-  TrendingDown: TrendingDown,
-  Hourglass: Hourglass,
-  ArrowLeftRight: ArrowLeftRight,
-  ShoppingCart: ShoppingCart,
-  BrainCircuit: BrainCircuit,
-  ShieldCheck: ShieldCheck
-};
-
-const MODAL_CONTENT_CLASS = `relative w-full max-w-lg rounded-2xl border border-cyan-400/10 bg-[#05081a] shadow-2xl`;
+const ROW_CLASS =
+  'flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-slate-200 transition hover:bg-cyan-400/10';
 
 function Modal({ children }) {
   const { commandPaletteOpen, setCommandPaletteOpen } = useUi();
@@ -38,18 +23,10 @@ function Modal({ children }) {
 
   if (!commandPaletteOpen) return null;
 
-  const handleOverlayClick = () => {
-    setCommandPaletteOpen(false);
-  };
-
-  const handleContentClick = (e) => {
-    e.stopPropagation();
-  };
-
   return (
     <div
       className="fixed inset-0 z-[100] flex items-start justify-center bg-black/70 px-4 pt-[10vh] backdrop-blur-sm"
-      onClick={handleOverlayClick}
+      onClick={() => setCommandPaletteOpen(false)}
     >
       <div
         ref={dialogRef}
@@ -57,8 +34,8 @@ function Modal({ children }) {
         aria-modal="true"
         aria-label="Command palette"
         tabIndex={-1}
-        className={MODAL_CONTENT_CLASS}
-        onClick={handleContentClick}
+        className="relative w-full max-w-lg rounded-2xl border border-cyan-400/10 bg-[#05081a] shadow-2xl"
+        onClick={(e) => e.stopPropagation()}
       >
         {children}
         <div className="flex items-center justify-between border-t border-cyan-400/10 bg-[#070b20] px-4 py-2 rounded-b-2xl">
@@ -79,56 +56,54 @@ function Modal({ children }) {
 function QuickActionsSection({ setCommandPaletteOpen }) {
   const { verifyLedger, simulateTamper, setPage } = useUi();
 
-  const handleVerify = () => {
-    const result = verifyLedger();
-    setCommandPaletteOpen(false);
-    if (result.intact) setPage('audit');
-  };
-
-  const handleTamper = () => {
-    simulateTamper();
-    setCommandPaletteOpen(false);
-    setPage('audit');
-  };
-
-  const handleGoToAudit = () => {
-    setCommandPaletteOpen(false);
-    setPage('audit');
-  };
+  /** @type {Array<[any, string, string, string, () => void]>} */
+  const actions = [
+    [
+      ShieldCheck,
+      'text-emerald-400',
+      'Verify Ledger Integrity',
+      'Re-check every SHA-256 audit hash',
+      () => {
+        const result = verifyLedger();
+        setCommandPaletteOpen(false);
+        if (result.intact) setPage('audit');
+      }
+    ],
+    [
+      ShieldAlert,
+      'text-rose-400',
+      'Simulate Tamper',
+      'Alter an audit entry, then verify',
+      () => {
+        simulateTamper();
+        setCommandPaletteOpen(false);
+        setPage('audit');
+      }
+    ],
+    [
+      Cross,
+      'text-cyan-300',
+      'Open Audit Trail',
+      'Hash-chained decision log',
+      () => {
+        setCommandPaletteOpen(false);
+        setPage('audit');
+      }
+    ]
+  ];
 
   return (
     <div className="border-b border-cyan-400/10 px-2 py-3">
       <div className="px-2 pb-2 label text-cyan-300">Quick Actions</div>
-      <button
-        onClick={handleVerify}
-        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-slate-200 transition hover:bg-cyan-400/10"
-      >
-        <ShieldCheck className="h-4 w-4 text-emerald-400" />
-        <div>
-          <div className="font-semibold">Verify Ledger Integrity</div>
-          <div className="text-xs text-slate-400">Re-check every SHA-256 audit hash</div>
-        </div>
-      </button>
-      <button
-        onClick={handleTamper}
-        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-slate-200 transition hover:bg-cyan-400/10"
-      >
-        <ShieldAlert className="h-4 w-4 text-rose-400" />
-        <div>
-          <div className="font-semibold">Simulate Tamper</div>
-          <div className="text-xs text-slate-400">Alter an audit entry, then verify</div>
-        </div>
-      </button>
-      <button
-        onClick={handleGoToAudit}
-        className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-slate-200 transition hover:bg-cyan-400/10"
-      >
-        <Cross className="h-4 w-4 text-cyan-300" />
-        <div>
-          <div className="font-semibold">Open Audit Trail</div>
-          <div className="text-xs text-slate-400">Hash-chained decision log</div>
-        </div>
-      </button>
+      {actions.map(([Icon, tone, title, sub, onClick]) => (
+        <button key={title} onClick={onClick} className={ROW_CLASS}>
+          <Icon className={`h-4 w-4 ${tone}`} />
+          <div>
+            <div className="font-semibold">{title}</div>
+            <div className="text-xs text-slate-400">{sub}</div>
+          </div>
+        </button>
+      ))}
     </div>
   );
 }
@@ -153,12 +128,12 @@ function ModulesSection({ query, setQuery, setCommandPaletteOpen }) {
     <div className="border-b border-cyan-400/10 px-2 py-3">
       <div className="px-2 pb-2 label text-cyan-300">Supply Modules</div>
       {filteredModules.map((item) => {
-        const Icon = ICON_MAP[item.icon] || Box;
+        const Icon = NAV_ICONS[item.icon] || FALLBACK_NAV_ICON;
         return (
           <button
             key={item.id}
             onClick={() => handleSelectModule(item.id)}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-slate-200 transition hover:bg-cyan-400/10"
+            className={ROW_CLASS}
           >
             <Icon className="h-4 w-4 text-cyan-300" />
             <span className="flex-1 font-semibold">{item.label}</span>
@@ -198,7 +173,7 @@ function MedicinesSection({ query, setQuery, setCommandPaletteOpen }) {
           <button
             key={medicine.id}
             onClick={handleSelectMedicine}
-            className="flex w-full cursor-pointer items-center gap-3 rounded-lg px-2 py-2 text-left text-sm text-slate-200 transition hover:bg-cyan-400/10"
+            className={ROW_CLASS}
           >
             <Pill className="h-4 w-4 text-cyan-300" />
             <div className="flex-1">

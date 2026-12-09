@@ -1,33 +1,8 @@
-import React from 'react';
-import {
-  LayoutDashboard,
-  TrendingDown,
-  Hourglass,
-  ArrowLeftRight,
-  GitCompareArrows,
-  ShoppingCart,
-  BrainCircuit,
-  ShieldCheck,
-  ChevronsLeft,
-  ChevronsRight,
-  Cross,
-  Pill,
-  Calendar,
-  Box
-} from 'lucide-react';
-import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext';
+import { ChevronsLeft, ChevronsRight, Cross, Pill, Calendar } from 'lucide-react';
+import { useUi, NAV_ITEMS } from '../context/AppContext';
 import { SIM_DATE_LABEL } from '../services';
-
-const ICON_MAP = {
-  LayoutDashboard: LayoutDashboard,
-  TrendingDown: TrendingDown,
-  Hourglass: Hourglass,
-  ArrowLeftRight: ArrowLeftRight,
-  GitCompareArrows: GitCompareArrows,
-  ShoppingCart: ShoppingCart,
-  BrainCircuit: BrainCircuit,
-  ShieldCheck: ShieldCheck
-};
+import { NAV_ICONS, FALLBACK_NAV_ICON } from './navIcons.js';
+import { useBadgeCounts } from '../hooks/useBadgeCounts.js';
 
 /** @param {{ isCollapsed: boolean }} props */
 function SidebarBrand({ isCollapsed }) {
@@ -60,12 +35,12 @@ function SidebarBrand({ isCollapsed }) {
 /** @param {{ item: { id: string, label: string, icon: string }, isCollapsed: boolean, isActive: boolean, badgeCount?: number }} props */
 function SidebarNavItem({ item, isCollapsed, isActive, badgeCount = 0 }) {
   const { setPage } = useUi();
-  const Icon = ICON_MAP[item.icon] || Box;
+  const Icon = NAV_ICONS[item.icon] || FALLBACK_NAV_ICON;
 
   return (
     <button
       onClick={() => setPage(item.id)}
-      aria-label={item.label}
+      aria-label={isCollapsed ? item.label : undefined}
       aria-current={isActive ? 'page' : undefined}
       className={`group relative flex items-center gap-3 w-full cursor-pointer rounded-lg px-3 py-2.5 font-display font-bold text-sm transition-all hover:bg-cyan-400/5 hover:text-white ${
         isActive ? 'nav-active' : 'text-slate-300'
@@ -89,20 +64,16 @@ function SidebarNavItem({ item, isCollapsed, isActive, badgeCount = 0 }) {
     </button>
   );
 }
-/** @param {any} supply */
-function badgeCountsFor({ stockouts, proposals, expiry }) {
-  return {
-    stockouts: stockouts.filter((/** @type {any} */ r) => r.band === 'CRITICAL').length,
-    expiry: expiry.length,
-    redistribution: proposals.filter((/** @type {any} */ p) => p.status === 'PENDING').length
-  };
-}
+/** @type {Array<[any, string]>} */
+const ENGINE_ROWS = [
+  [Cross, '6 facilities · 15 medicines'],
+  [Pill, '81 stock lines · simulated'],
+  [Calendar, `Simulated date: ${SIM_DATE_LABEL}`]
+];
 
 export default function Sidebar() {
   const { page, sidebarCollapsed, setSidebarCollapsed } = useUi();
-  const { stockouts, proposals, expiry } = useSupply();
-
-  const badgeCounts = badgeCountsFor({ stockouts, proposals, expiry });
+  const badgeCounts = useBadgeCounts();
 
   return (
     <aside
@@ -144,17 +115,12 @@ export default function Sidebar() {
             ENGINE ONLINE
           </div>
           <div className="mt-2 text-[11px] text-slate-400 leading-relaxed">
-            <div className="flex items-center gap-1.5">
-              <Cross className="h-3 w-3 text-cyan-300" />6 facilities · 15 medicines
-            </div>
-            <div className="mt-1 flex items-center gap-1.5">
-              <Pill className="h-3 w-3 text-cyan-300" />
-              81 stock lines · simulated
-            </div>
-            <div className="mt-1 flex items-center gap-1.5">
-              <Calendar className="h-3 w-3 text-cyan-300" />
-              Simulated date: {SIM_DATE_LABEL}
-            </div>
+            {ENGINE_ROWS.map(([Icon, text], i) => (
+              <div key={text} className={`${i ? 'mt-1 ' : ''}flex items-center gap-1.5`}>
+                <Icon className="h-3 w-3 text-cyan-300" />
+                {text}
+              </div>
+            ))}
           </div>
         </div>
       </div>

@@ -1,4 +1,3 @@
-import React from 'react';
 import { Download, Share, X } from 'lucide-react';
 import { useUi } from '../context/AppContext';
 

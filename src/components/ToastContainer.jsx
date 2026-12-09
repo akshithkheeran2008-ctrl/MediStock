@@ -1,15 +1,14 @@
-import React from 'react';
 import { useUi } from '../context/AppContext';
 
 const TONE_BORDER_CLASSES = {
-  red: 'border-l-rose-500 bg-[#0c182c]/95',
-  rose: 'border-l-rose-500 bg-[#0c182c]/95',
-  green: 'border-l-emerald-400 bg-[#0c182c]/95',
-  emerald: 'border-l-emerald-400 bg-[#0c182c]/95',
-  amber: 'border-l-amber-400 bg-[#0c182c]/95',
-  yellow: 'border-l-amber-400 bg-[#0c182c]/95'
+  red: 'border-l-rose-500',
+  rose: 'border-l-rose-500',
+  green: 'border-l-emerald-400',
+  emerald: 'border-l-emerald-400',
+  amber: 'border-l-amber-400',
+  yellow: 'border-l-amber-400'
 };
-const DEFAULT_BORDER_CLASS = 'border-l-cyan-400 bg-[#0c182c]/95';
+const DEFAULT_BORDER_CLASS = 'border-l-cyan-400';
 
 export default function ToastContainer() {
   const { toasts } = useUi();
@@ -27,7 +26,7 @@ export default function ToastContainer() {
           <div
             key={toast.id}
             role="status"
-            className={`panel pointer-events-auto w-84 border-l-4 p-3.5 shadow-2xl transition-all animate-bounce-subtle ${borderClass}`}
+            className={`panel pointer-events-auto w-84 border-l-4 bg-[#0c182c]/95 p-3.5 shadow-2xl transition-all ${borderClass}`}
           >
             <div className="text-xs font-bold text-white flex items-center justify-between">
               <span>{toast.title}</span>
