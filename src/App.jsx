@@ -8,6 +8,7 @@ import ErrorBoundary from './components/ErrorBoundary.jsx';
 import CommandPalette from './components/CommandPalette.jsx';
 import ToastContainer from './components/ToastContainer.jsx';
 import BottomTabBar from './components/BottomTabBar.jsx';
+import Chatbot from './components/Chatbot.jsx';
 
 const Dashboard = lazy(() => import('./pages/Dashboard.jsx'));
 const Stockouts = lazy(() => import('./pages/Stockouts.jsx'));
@@ -111,6 +112,7 @@ export default function App() {
 
       <CommandPalette />
       <ToastContainer />
+      <Chatbot />
     </div>
   );
 }
