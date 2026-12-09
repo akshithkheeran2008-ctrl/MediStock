@@ -6,6 +6,30 @@ const DEV_SECRET = 'medistock-dev-only-secret-change-me-please';
 
 const DEMO_PASSWORDS = ['admin-demo-password', 'operator-demo-password', 'viewer-demo-password'];
 
+function parseCorsOrigins(raw) {
+  return (raw ?? '')
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+}
+
+function isValidCorsOrigin(origin) {
+  // Exact origins only: a wildcard, path, query, fragment or embedded
+  // credentials would never match a real Origin header (or would be unsafe),
+  // so reject them at startup instead of silently never matching.
+  try {
+    const url = new URL(origin);
+    return (
+      (url.protocol === 'https:' || url.protocol === 'http:') &&
+      !url.username &&
+      !url.password &&
+      url.origin === origin
+    );
+  } catch {
+    return false;
+  }
+}
+
 function collectEnvErrors(env, port, sessionSecret, dbPath) {
   const errors = [];
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
@@ -21,15 +45,23 @@ function collectEnvErrors(env, port, sessionSecret, dbPath) {
     );
   }
   if (dbPath.trim() === '') errors.push('DB_PATH must be a non-empty path');
-  if (!devDefaultsAllowed) {
-    const seed = [env.ADMIN_PASSWORD, env.OPERATOR_PASSWORD, env.VIEWER_PASSWORD];
-    if (seed.some((value) => !value || DEMO_PASSWORDS.includes(value))) {
-      errors.push(
-        'ADMIN_PASSWORD, OPERATOR_PASSWORD and VIEWER_PASSWORD must be set to non-demo values (or MEDISTOCK_ALLOW_DEV_DEFAULTS=1 for local demo)'
-      );
-    }
-  }
+  const corsError = corsOriginError(env);
+  if (corsError) errors.push(corsError);
+  const seedError = seedPasswordError(env, devDefaultsAllowed);
+  if (seedError) errors.push(seedError);
   return errors;
+}
+
+function corsOriginError(env) {
+  if (!parseCorsOrigins(env.CORS_ORIGIN).some((origin) => !isValidCorsOrigin(origin))) return null;
+  return 'CORS_ORIGIN must be a comma-separated list of exact http(s) origins (no wildcard, path or trailing slash)';
+}
+
+function seedPasswordError(env, devDefaultsAllowed) {
+  if (devDefaultsAllowed) return null;
+  const seed = [env.ADMIN_PASSWORD, env.OPERATOR_PASSWORD, env.VIEWER_PASSWORD];
+  if (!seed.some((value) => !value || DEMO_PASSWORDS.includes(value))) return null;
+  return 'ADMIN_PASSWORD, OPERATOR_PASSWORD and VIEWER_PASSWORD must be set to non-demo values (or MEDISTOCK_ALLOW_DEV_DEFAULTS=1 for local demo)';
 }
 
 export function validateBackendEnv(env = process.env) {
@@ -47,7 +79,7 @@ export function validateBackendEnv(env = process.env) {
     isProduction,
     sessionSecret: sessionSecret || DEV_SECRET,
     usingDevSecret: !sessionSecret,
-    corsOrigins: (env.CORS_ORIGIN ?? '').split(',').map((o) => o.trim()).filter(Boolean),
+    corsOrigins: parseCorsOrigins(env.CORS_ORIGIN),
     seedPasswords: {
       admin: env.ADMIN_PASSWORD ?? 'admin-demo-password',
       operator: env.OPERATOR_PASSWORD ?? 'operator-demo-password',

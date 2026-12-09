@@ -28,6 +28,9 @@ export function createSessionToken(user, secret, nowSeconds = Math.floor(Date.no
   const payload = {
     sub: user.username,
     role: user.role,
+    // Unique per token so logout can revoke exactly this session (denylist
+    // keyed by jti) without invalidating the user's other sessions.
+    jti: randomBytes(16).toString('hex'),
     iat: nowSeconds,
     exp: nowSeconds + TOKEN_TTL_SECONDS
   };
@@ -35,16 +38,28 @@ export function createSessionToken(user, secret, nowSeconds = Math.floor(Date.no
   return `${payloadPart}.${sign(payloadPart, secret)}`;
 }
 
-function isValidPayload(payload, nowSeconds) {
-  if (!payload || typeof payload.sub !== 'string' || payload.sub.length > 64) return false;
+function hasValidIdentity(payload) {
+  if (typeof payload.sub !== 'string' || payload.sub.length < 1 || payload.sub.length > 64)
+    return false;
   if (!['admin', 'operator', 'viewer'].includes(payload.role)) return false;
-  if (!Number.isFinite(payload.iat) || payload.iat > nowSeconds + 60) return false;
-  if (!Number.isFinite(payload.exp) || payload.exp <= nowSeconds) return false;
+  // Tokens without a well-formed jti (e.g. issued before revocation existed)
+  // are rejected: every accepted token must be individually revocable.
+  return typeof payload.jti === 'string' && /^[a-f0-9]{32}$/.test(payload.jti);
+}
+
+function hasValidTimes(payload, nowSeconds) {
+  if (!Number.isInteger(payload.iat) || payload.iat > nowSeconds + 60) return false;
+  if (!Number.isInteger(payload.exp) || payload.exp <= nowSeconds) return false;
   return payload.exp - payload.iat <= TOKEN_TTL_SECONDS;
 }
 
+function isValidPayload(payload, nowSeconds) {
+  if (!payload || typeof payload !== 'object' || Array.isArray(payload)) return false;
+  return hasValidIdentity(payload) && hasValidTimes(payload, nowSeconds);
+}
+
 export function verifySessionToken(token, secret, nowSeconds = Math.floor(Date.now() / 1000)) {
-  if (typeof token !== 'string') return null;
+  if (typeof token !== 'string' || token.length > 2048) return null;
   const parts = token.split('.');
   if (parts.length !== 2) return null;
   const [payloadPart, signature] = parts;

@@ -61,6 +61,12 @@ CREATE TABLE IF NOT EXISTS audit_events (
   hash TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY, value TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS revoked_tokens (
+  jti TEXT PRIMARY KEY,
+  expires_at INTEGER NOT NULL,
+  revoked_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_revoked_tokens_expires ON revoked_tokens (expires_at);
 `;
 
 function appendAudit(db, actor, action, target, detail) {
@@ -143,6 +149,7 @@ export function openDatabase(dbPath, seedPasswords) {
   const db = new DatabaseSync(dbPath);
   db.exec('PRAGMA journal_mode = WAL; PRAGMA foreign_keys = ON;');
   db.exec(SCHEMA);
+  pruneRevokedTokens(db);
   db.exec('BEGIN IMMEDIATE');
   try {
     seedUsers(db, seedPasswords);
@@ -153,6 +160,41 @@ export function openDatabase(dbPath, seedPasswords) {
     throw error;
   }
   return db;
+}
+
+/** Drop denylist rows whose token has expired anyway; returns rows removed. */
+export function pruneRevokedTokens(db, nowSeconds = Math.floor(Date.now() / 1000)) {
+  return Number(
+    db.prepare('DELETE FROM revoked_tokens WHERE expires_at <= ?').run(nowSeconds).changes
+  );
+}
+
+export function isTokenRevoked(db, jti, nowSeconds = Math.floor(Date.now() / 1000)) {
+  if (typeof jti !== 'string' || jti === '') return true;
+  const row = db
+    .prepare('SELECT 1 FROM revoked_tokens WHERE jti = ? AND expires_at > ?')
+    .get(jti, nowSeconds);
+  return Boolean(row);
+}
+
+/**
+ * Revoke one session token by jti until its own expiry, pruning expired
+ * denylist rows in the same transaction. Audited as LOGOUT (jti only, never
+ * the token itself).
+ */
+export function revokeToken(db, jti, expiresAt, actor, nowSeconds = Math.floor(Date.now() / 1000)) {
+  db.exec('BEGIN IMMEDIATE');
+  try {
+    pruneRevokedTokens(db, nowSeconds);
+    db.prepare(
+      'INSERT OR IGNORE INTO revoked_tokens (jti, expires_at, revoked_at) VALUES (?, ?, ?)'
+    ).run(jti, expiresAt, new Date().toISOString());
+    appendAudit(db, actor, 'LOGOUT', actor, { jti });
+    db.exec('COMMIT');
+  } catch (error) {
+    db.exec('ROLLBACK');
+    throw error;
+  }
 }
 
 export function findUser(db, username) {
