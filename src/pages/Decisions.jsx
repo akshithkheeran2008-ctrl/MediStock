@@ -1,8 +1,8 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { BrainCircuit, MapPin, ArrowRight } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
-import { RISK_STYLES } from '../constants/risk.js';
+import { RiskBadge, EmptyPanel, FilterButtons } from '../components/ui.jsx';
 
 const LEVELS = ['all', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 
@@ -19,11 +19,7 @@ function DecisionCard({ d }) {
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2">
           <span className="label text-cyan-300">{KIND_LABEL[d.kind] || d.kind}</span>
-          <span
-            className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[d.level] || RISK_STYLES.LOW}`}
-          >
-            {d.level}
-          </span>
+          <RiskBadge band={d.level} />
         </div>
         <span className="font-mono text-[10px] text-slate-400">{d.id}</span>
       </div>
@@ -86,25 +82,15 @@ export default function Decisions() {
         <span className="mr-1 flex items-center gap-1 text-slate-400">
           <BrainCircuit className="h-3.5 w-3.5" /> Severity:
         </span>
-        {LEVELS.map((l) => (
-          <button
-            key={l}
-            onClick={() => setFilterLevel(l)}
-            className={`cursor-pointer rounded-lg border px-3 py-1.5 uppercase transition ${
-              filterLevel === l
-                ? 'border-cyan-400 bg-cyan-400/15 text-cyan-200'
-                : 'border-cyan-400/10 text-slate-400 hover:bg-white/5'
-            }`}
-          >
-            {l} {l !== 'all' ? `(${counts[l]})` : `(${decisions.length})`}
-          </button>
-        ))}
+        <FilterButtons
+          options={LEVELS.map((l) => [l, `${l} (${l === 'all' ? decisions.length : counts[l]})`])}
+          value={filterLevel}
+          onSelect={setFilterLevel}
+        />
       </div>
 
       {filtered.length === 0 ? (
-        <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
-          No decisions at this severity level.
-        </div>
+        <EmptyPanel>No decisions at this severity level.</EmptyPanel>
       ) : (
         <div className="space-y-4">
           {filtered.map((d) => (

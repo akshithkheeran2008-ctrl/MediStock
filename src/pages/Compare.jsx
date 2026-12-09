@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { GitCompareArrows, ArrowRight, ArrowLeftRight } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
@@ -12,23 +12,13 @@ import {
   SIM_DATE,
   inr
 } from '../services';
-import { RISK_STYLES } from '../constants/risk.js';
+import { RiskBadge as BandBadge, Th } from '../components/ui.jsx';
 
 const MODES = [
   { id: 'facilities', label: 'Facilities' },
   { id: 'medicine', label: 'Medicine' },
   { id: 'transfer', label: 'Transfer impact' }
 ];
-
-function BandBadge({ band }) {
-  return (
-    <span
-      className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[band] || RISK_STYLES.LOW}`}
-    >
-      {band}
-    </span>
-  );
-}
 
 function Select({ label, value, onChange, options }) {
   return (
@@ -51,22 +41,22 @@ function Select({ label, value, onChange, options }) {
 
 function SummaryCard({ name, fullName, summary }) {
   const stats = [
-    { label: 'Critical medicines', value: summary.critical, tone: 'text-rose-400' },
-    { label: 'Predicted stockouts', value: summary.predicted, tone: 'text-orange-300' },
-    { label: 'Batches expiring soon', value: summary.expiringBatches, tone: 'text-amber-300' },
-    { label: 'Wastage value', value: inr(summary.wastageValue), tone: 'text-amber-300' },
-    { label: 'Transfers out (pending)', value: summary.transfersOut, tone: 'text-cyan-300' },
-    { label: 'Transfers in (pending)', value: summary.transfersIn, tone: 'text-cyan-300' }
+    ['Critical medicines', summary.critical, 'text-rose-400'],
+    ['Predicted stockouts', summary.predicted, 'text-orange-300'],
+    ['Batches expiring soon', summary.expiringBatches, 'text-amber-300'],
+    ['Wastage value', inr(summary.wastageValue), 'text-amber-300'],
+    ['Transfers out (pending)', summary.transfersOut, 'text-cyan-300'],
+    ['Transfers in (pending)', summary.transfersIn, 'text-cyan-300']
   ];
   return (
     <div className="panel panel-corners p-4">
       <div className="font-display text-base font-bold text-white">{name}</div>
       <div className="mt-0.5 text-xs text-slate-400">{fullName}</div>
       <div className="mt-4 grid grid-cols-2 gap-3">
-        {stats.map((s) => (
-          <div key={s.label}>
-            <div className="label">{s.label}</div>
-            <div className={`font-display text-xl font-bold ${s.tone}`}>{s.value}</div>
+        {stats.map(([label, value, tone]) => (
+          <div key={label}>
+            <div className="label">{label}</div>
+            <div className={`font-display text-xl font-bold ${tone}`}>{value}</div>
           </div>
         ))}
       </div>
@@ -100,18 +90,10 @@ function FacilityComparisonTable({ rows, nameA, nameB }) {
       >
         <thead>
           <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-            <th scope="col" className="px-4 py-3">
-              Medicine
-            </th>
-            <th scope="col" className="px-4 py-3">
-              {nameA} — stock / days
-            </th>
-            <th scope="col" className="px-4 py-3">
-              {nameB} — stock / days
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Worse off
-            </th>
+            <Th className="px-4 py-3">Medicine</Th>
+            <Th className="px-4 py-3">{nameA} — stock / days</Th>
+            <Th className="px-4 py-3">{nameB} — stock / days</Th>
+            <Th className="px-4 py-3">Worse off</Th>
           </tr>
         </thead>
         <tbody>
@@ -167,14 +149,10 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
     () => compareFacilities(data, facilityA, facilityB),
     [data, facilityA, facilityB]
   );
-  const facilityName = (id) => {
-    const f = facilities.find((x) => x.id === id);
-    return f ? f.name : id;
-  };
-  const facilityFullName = (id) => {
-    const f = facilities.find((x) => x.id === id);
-    return f ? f.fullName : '';
-  };
+  const byId = new Map(facilities.map((f) => [f.id, f]));
+  const facilityName = (id) => byId.get(id)?.name ?? id;
+  const facilityFullName = (id) => byId.get(id)?.fullName ?? '';
+  const options = facilities.map((f) => ({ value: f.id, label: `${f.name} — ${f.fullName}` }));
   return (
     <div className="space-y-6">
       <div className="flex flex-col gap-4 sm:flex-row">
@@ -182,13 +160,13 @@ function FacilitiesMode({ data, facilities, facilityA, facilityB, onA, onB }) {
           label="Facility A"
           value={facilityA}
           onChange={onA}
-          options={facilities.map((f) => ({ value: f.id, label: `${f.name} — ${f.fullName}` }))}
+          options={options}
         />
         <Select
           label="Facility B"
           value={facilityB}
           onChange={onB}
-          options={facilities.map((f) => ({ value: f.id, label: `${f.name} — ${f.fullName}` }))}
+          options={options}
         />
       </div>
       {facilityA === facilityB && (
@@ -240,24 +218,12 @@ function MedicineMode({ data, medicines, medicineId, onMedicine }) {
         >
           <thead>
             <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-              <th scope="col" className="px-4 py-3">
-                Facility
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Stock
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Daily use
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Days left
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Risk
-              </th>
-              <th scope="col" className="px-4 py-3">
-                Expiry risk
-              </th>
+              <Th className="px-4 py-3">Facility</Th>
+              <Th className="px-4 py-3">Stock</Th>
+              <Th className="px-4 py-3">Daily use</Th>
+              <Th className="px-4 py-3">Days left</Th>
+              <Th className="px-4 py-3">Risk</Th>
+              <Th className="px-4 py-3">Expiry risk</Th>
             </tr>
           </thead>
           <tbody>

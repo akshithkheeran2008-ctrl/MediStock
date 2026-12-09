@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowRight, AlertTriangle, CheckCircle2, Bot, User, Cpu } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
@@ -6,52 +5,26 @@ import TodaysActions from '../components/TodaysActions.jsx';
 import InstallCard from '../components/InstallCard.jsx';
 import NearestFacilities from '../components/NearestFacilities.jsx';
 import { inr, formatDate, projectedImpact } from '../services';
-import { RISK_STYLES } from '../constants/risk.js';
+import { StatGrid, RiskBadge, Th } from '../components/ui.jsx';
 
 function KpiGrid({ kpis }) {
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Predicted Stockouts</div>
-        <div className="font-display text-2xl font-bold text-rose-400">
-          {kpis.predictedStockouts}
-        </div>
-        <div className="text-[10px] text-slate-400">Critical + high risk pairs</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Critical — ≤5 Days</div>
-        <div className="font-display text-2xl font-bold text-rose-400">{kpis.criticalCount}</div>
-        <div className="text-[10px] text-slate-400">Needs action today</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Batches Expiring ≤30d</div>
-        <div className="font-display text-2xl font-bold text-amber-300">{kpis.expiringSoon}</div>
-        <div className="text-[10px] text-slate-400">Across all facilities</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Wastage Value at Risk</div>
-        <div className="font-display text-2xl font-bold text-amber-300">
-          {inr(kpis.wastageValue)}
-        </div>
-        <div className="text-[10px] text-slate-400">Stock that may expire unused</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Transfers Proposed</div>
-        <div className="font-display text-2xl font-bold text-cyan-300">
-          {kpis.transfersProposed}
-        </div>
-        <div className="text-[10px] text-slate-400">Awaiting authorised decision</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Orders Recommended</div>
-        <div className="font-display text-2xl font-bold text-purple-300">
-          {kpis.procurementNeeded}
-        </div>
-        <div className="text-[10px] text-slate-400">
-          {inr(kpis.totalProcurementCost)} total cost
-        </div>
-      </div>
-    </div>
+    <StatGrid
+      className="grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6"
+      items={[
+        ['Predicted Stockouts', kpis.predictedStockouts, 'text-rose-400', 'Critical + high risk pairs'],
+        ['Critical — ≤5 Days', kpis.criticalCount, 'text-rose-400', 'Needs action today'],
+        ['Batches Expiring ≤30d', kpis.expiringSoon, 'text-amber-300', 'Across all facilities'],
+        ['Wastage Value at Risk', inr(kpis.wastageValue), 'text-amber-300', 'Stock that may expire unused'],
+        ['Transfers Proposed', kpis.transfersProposed, 'text-cyan-300', 'Awaiting authorised decision'],
+        [
+          'Orders Recommended',
+          kpis.procurementNeeded,
+          'text-purple-300',
+          `${inr(kpis.totalProcurementCost)} total cost`
+        ]
+      ]}
+    />
   );
 }
 
@@ -70,36 +43,30 @@ function ProjectedImpactPanel({ impact, setPage }) {
           Review {impact.transfers} proposals →
         </button>
       </div>
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div>
-          <div className="label">Critical stockouts resolved</div>
-          <div className="font-display text-2xl font-bold text-emerald-300">
-            {impact.criticalResolved}
-          </div>
-          <div className="text-[10px] text-slate-400">Critical → safe after transfer</div>
-        </div>
-        <div>
-          <div className="label">Days of cover gained</div>
-          <div className="font-display text-2xl font-bold text-cyan-300">
-            {impact.daysCoverGained.toFixed(1)}
-          </div>
-          <div className="text-[10px] text-slate-400">Across all receiving facilities</div>
-        </div>
-        <div>
-          <div className="label">Wastage avoided</div>
-          <div className="font-display text-2xl font-bold text-amber-300">
-            {inr(impact.wastageAvoidedValue)}
-          </div>
-          <div className="text-[10px] text-slate-400">
-            {impact.wastageAvoidedUnits} units that would have expired
-          </div>
-        </div>
-        <div>
-          <div className="label">Transfers pending</div>
-          <div className="font-display text-2xl font-bold text-purple-300">{impact.transfers}</div>
-          <div className="text-[10px] text-slate-400">Awaiting authorised decision</div>
-        </div>
-      </div>
+      <StatGrid
+        bare
+        items={[
+          [
+            'Critical stockouts resolved',
+            impact.criticalResolved,
+            'text-emerald-300',
+            'Critical → safe after transfer'
+          ],
+          [
+            'Days of cover gained',
+            impact.daysCoverGained.toFixed(1),
+            'text-cyan-300',
+            'Across all receiving facilities'
+          ],
+          [
+            'Wastage avoided',
+            inr(impact.wastageAvoidedValue),
+            'text-amber-300',
+            `${impact.wastageAvoidedUnits} units that would have expired`
+          ],
+          ['Transfers pending', impact.transfers, 'text-purple-300', 'Awaiting authorised decision']
+        ]}
+      />
       <p className="mt-3 font-mono text-[10px] text-slate-400">
         Projected from simulated inventory, consumption and expiry records. No real patients, stock
         or money are involved, and no savings are guaranteed.
@@ -157,21 +124,11 @@ function HighestRiskPanel({ topRisk, kpis, setPage }) {
         >
           <thead>
             <tr className="border-b border-cyan-400/10 text-slate-400">
-              <th scope="col" className="pb-2 font-normal">
-                Medicine
-              </th>
-              <th scope="col" className="pb-2 font-normal">
-                Facility
-              </th>
-              <th scope="col" className="pb-2 text-right font-normal">
-                Stock
-              </th>
-              <th scope="col" className="pb-2 text-right font-normal">
-                Days Left
-              </th>
-              <th scope="col" className="pb-2 text-right font-normal">
-                Risk
-              </th>
+              <Th>Medicine</Th>
+              <Th>Facility</Th>
+              <Th right>Stock</Th>
+              <Th right>Days Left</Th>
+              <Th right>Risk</Th>
             </tr>
           </thead>
           <tbody className="divide-y divide-cyan-400/5">
@@ -182,11 +139,7 @@ function HighestRiskPanel({ topRisk, kpis, setPage }) {
                 <td className="py-2.5 text-right text-slate-300">{r.stock}</td>
                 <td className="py-2.5 text-right font-bold text-white">{r.days.toFixed(1)}</td>
                 <td className="py-2.5 text-right">
-                  <span
-                    className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[r.band] || RISK_STYLES.LOW}`}
-                  >
-                    {r.band}
-                  </span>
+                  <RiskBadge band={r.band} />
                 </td>
               </tr>
             ))}
@@ -236,20 +189,20 @@ function RecentActivityPanel({ recentEvents, setPage }) {
 }
 
 function ExpiringPanel({ expiry, setPage }) {
+  const atRisk = expiry.filter((e) => e.atRiskQty > 0);
   return (
     <div className="panel p-5">
       <div className="mb-3 border-b border-cyan-400/10 pb-3">
         <span className="label text-cyan-300">Network Snapshot</span>
         <h2 className="text-lg font-bold text-white">Expiring Stock Worth Saving</h2>
       </div>
-      {expiry.filter((e) => e.atRiskQty > 0).length === 0 ? (
+      {atRisk.length === 0 ? (
         <p className="flex items-center gap-2 font-mono text-xs text-emerald-300">
           <CheckCircle2 className="h-4 w-4" /> No stock is projected to expire unused.
         </p>
       ) : (
         <div className="grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-          {expiry
-            .filter((e) => e.atRiskQty > 0)
+          {atRisk
             .slice(0, 6)
             .map((e) => (
               <div

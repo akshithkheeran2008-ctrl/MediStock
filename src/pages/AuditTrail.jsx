@@ -1,8 +1,7 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import {
   Download,
   Filter,
-  Search,
   User,
   Bot,
   Cpu,
@@ -14,6 +13,7 @@ import { useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { verifyChain } from '../services/audit.js';
+import { StatGrid, Th, FilterButtons, SearchInput } from '../components/ui.jsx';
 import { validateSearchQuery } from '../security/validators.js';
 
 const PAGE_SIZE = 10;
@@ -108,32 +108,20 @@ function ChainResultBanner({ chainResult, auditLogs }) {
 
 function AuditStats({ auditLogs, chain, counts }) {
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4 font-mono">
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Total Audit Logs</div>
-        <div className="font-display text-2xl font-bold text-white">{auditLogs.length}</div>
-        <div className="text-[10px] text-slate-400">
-          {chain.intact
-            ? '100% SHA-256 attested · chain intact'
-            : 'Chain broken — see Verify Chain'}
-        </div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">AI Engine Decisions</div>
-        <div className="font-display text-2xl font-bold text-purple-300">{counts.agent}</div>
-        <div className="text-[10px] text-slate-400">Predictions, proposals, warnings</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Human Actions</div>
-        <div className="font-display text-2xl font-bold text-cyan-300">{counts.human}</div>
-        <div className="text-[10px] text-slate-400">Approvals &amp; denials by pharmacists</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">System Events</div>
-        <div className="font-display text-2xl font-bold text-emerald-400">{counts.system}</div>
-        <div className="text-[10px] text-slate-400">Engine start &amp; data loads</div>
-      </div>
-    </div>
+    <StatGrid
+      className="grid grid-cols-2 gap-4 lg:grid-cols-4 font-mono"
+      items={[
+        [
+          'Total Audit Logs',
+          auditLogs.length,
+          'text-white',
+          chain.intact ? '100% SHA-256 attested · chain intact' : 'Chain broken — see Verify Chain'
+        ],
+        ['AI Engine Decisions', counts.agent, 'text-purple-300', 'Predictions, proposals, warnings'],
+        ['Human Actions', counts.human, 'text-cyan-300', 'Approvals & denials by pharmacists'],
+        ['System Events', counts.system, 'text-emerald-400', 'Engine start & data loads']
+      ]}
+    />
   );
 }
 
@@ -144,50 +132,37 @@ function AuditFilters({ filterType, setFilterType, setPage, searchTerm, setSearc
         <span className="mr-1 flex items-center gap-1 text-slate-400">
           <Filter className="h-3.5 w-3.5" /> Actor Filter:
         </span>
-        {['all', 'human', 'agent', 'system'].map((type) => (
-          <button
-            key={type}
-            onClick={() => {
-              setFilterType(type);
-              setPage(1);
-            }}
-            className={`cursor-pointer rounded-lg border px-3 py-1.5 uppercase transition ${
-              filterType === type
-                ? 'border-cyan-400 bg-cyan-400/15 text-cyan-200'
-                : 'border-cyan-400/10 text-slate-400 hover:bg-white/5'
-            }`}
-          >
-            {type}
-          </button>
-        ))}
-      </div>
-      <div className="relative w-full max-w-xs">
-        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => {
-            const result = validateSearchQuery(e.target.value);
-            setSearchTerm(result.ok ? result.value : '');
+        <FilterButtons
+          options={['all', 'human', 'agent', 'system']}
+          value={filterType}
+          onSelect={(type) => {
+            setFilterType(type);
             setPage(1);
           }}
-          placeholder="Search action logs..."
-          aria-label="Search action logs"
-          className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400/50 focus:outline-none"
         />
       </div>
+      <SearchInput
+        value={searchTerm}
+        onChange={(raw) => {
+          const result = validateSearchQuery(raw);
+          setSearchTerm(result.ok ? result.value : '');
+          setPage(1);
+        }}
+        placeholder="Search action logs..."
+        label="Search action logs"
+      />
     </div>
   );
 }
 
+const ACTOR_META = {
+  human: [User, 'text-cyan-300'],
+  agent: [Bot, 'text-purple-300'],
+  system: [Cpu, 'text-slate-400']
+};
+
 function AuditRow({ log, chain, auditLogs }) {
-  const actorColor =
-    log.type === 'human'
-      ? 'text-cyan-300'
-      : log.type === 'agent'
-        ? 'text-purple-300'
-        : 'text-slate-400';
-  const ActorIcon = log.type === 'human' ? User : log.type === 'agent' ? Bot : Cpu;
+  const [ActorIcon, actorColor] = ACTOR_META[log.type] || ACTOR_META.system;
   const broken =
     !chain.intact && chain.brokenIndex >= 0 && auditLogs.indexOf(log) >= chain.brokenIndex;
   return (
@@ -243,34 +218,25 @@ function AuditTable({
           {chain.intact ? 'verified' : 'unverified'} records · Page {safePage} of {totalPages}
         </span>
       </div>
-      <div className="overflow-x-auto">
+      <div
+        className="overflow-x-auto"
+        tabIndex={0}
+        role="region"
+        aria-label="Cryptographic action history table (scrollable)"
+      >
         <table
           className="w-full text-left font-mono text-xs"
           aria-label="Cryptographic action history"
         >
           <thead>
             <tr className="border-b border-cyan-400/10 text-slate-400">
-              <th scope="col" className="pb-2 font-normal">
-                Timestamp
-              </th>
-              <th scope="col" className="pb-2 font-normal">
-                Log ID
-              </th>
-              <th scope="col" className="pb-2 font-normal">
-                Actor
-              </th>
-              <th scope="col" className="pb-2 font-normal">
-                Action Performed
-              </th>
-              <th scope="col" className="pb-2 font-normal">
-                Target Entity
-              </th>
-              <th scope="col" className="pb-2 font-normal">
-                SHA-256 Hash
-              </th>
-              <th scope="col" className="pb-2 font-normal">
-                Attested
-              </th>
+              <Th>Timestamp</Th>
+              <Th>Log ID</Th>
+              <Th>Actor</Th>
+              <Th>Action Performed</Th>
+              <Th>Target Entity</Th>
+              <Th>SHA-256 Hash</Th>
+              <Th>Attested</Th>
             </tr>
           </thead>
           <tbody className="divide-y divide-cyan-400/5">

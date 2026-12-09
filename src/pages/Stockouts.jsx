@@ -1,14 +1,18 @@
-import React, { useMemo, useState } from 'react';
-import { Search, Filter, TrendingDown, TrendingUp, Minus, ArrowRight } from 'lucide-react';
+import { useMemo, useState } from 'react';
+import { Filter, TrendingDown, TrendingUp, Minus, ArrowRight } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { formatDate } from '../services';
 import { RISK_STYLES } from '../constants/risk.js';
+import { StatGrid, RiskBadge, Th, EmptyPanel, FilterButtons, SearchInput } from '../components/ui.jsx';
 import { validateSearchQuery } from '../security/validators.js';
 
 const BANDS = ['all', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 const PAGE_SIZE = 10;
+
+/** Stable identity of one medicine × facility pair. */
+const pairKey = (r) => `${r.facilityId}-${r.medicineId}`;
 
 function buildDecisionByPair(decisions) {
   const map = new Map();
@@ -40,28 +44,14 @@ function filterStockouts(stockouts, filterBand, searchTerm) {
 
 function BandStats({ counts }) {
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Critical — ≤5 Days</div>
-        <div className="font-display text-2xl font-bold text-rose-400">{counts.CRITICAL}</div>
-        <div className="text-[10px] text-slate-400">Act today</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">High — ≤10 Days</div>
-        <div className="font-display text-2xl font-bold text-orange-300">{counts.HIGH}</div>
-        <div className="text-[10px] text-slate-400">Order or transfer now</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Medium — ≤20 Days</div>
-        <div className="font-display text-2xl font-bold text-amber-300">{counts.MEDIUM}</div>
-        <div className="text-[10px] text-slate-400">Plan replenishment</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Low — &gt;20 Days</div>
-        <div className="font-display text-2xl font-bold text-emerald-400">{counts.LOW}</div>
-        <div className="text-[10px] text-slate-400">Comfortable cover</div>
-      </div>
-    </div>
+    <StatGrid
+      items={[
+        ['Critical — ≤5 Days', counts.CRITICAL, 'text-rose-400', 'Act today'],
+        ['High — ≤10 Days', counts.HIGH, 'text-orange-300', 'Order or transfer now'],
+        ['Medium — ≤20 Days', counts.MEDIUM, 'text-amber-300', 'Plan replenishment'],
+        ['Low — >20 Days', counts.LOW, 'text-emerald-400', 'Comfortable cover']
+      ]}
+    />
   );
 }
 
@@ -72,38 +62,25 @@ function StockoutFilters({ filterBand, setFilterBand, setListPage, searchTerm, s
         <span className="mr-1 flex items-center gap-1 text-slate-400">
           <Filter className="h-3.5 w-3.5" /> Risk:
         </span>
-        {BANDS.map((b) => (
-          <button
-            key={b}
-            onClick={() => {
-              setFilterBand(b);
-              setListPage(1);
-            }}
-            className={`cursor-pointer rounded-lg border px-3 py-1.5 uppercase transition ${
-              filterBand === b
-                ? 'border-cyan-400 bg-cyan-400/15 text-cyan-200'
-                : 'border-cyan-400/10 text-slate-400 hover:bg-white/5'
-            }`}
-          >
-            {b}
-          </button>
-        ))}
-      </div>
-      <div className="relative w-full max-w-xs">
-        <Search className="absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-slate-400" />
-        <input
-          type="text"
-          value={searchTerm}
-          onChange={(e) => {
-            const result = validateSearchQuery(e.target.value);
-            setSearchTerm(result.ok ? result.value : '');
+        <FilterButtons
+          options={BANDS}
+          value={filterBand}
+          onSelect={(b) => {
+            setFilterBand(b);
             setListPage(1);
           }}
-          placeholder="Search medicine or facility..."
-          aria-label="Search stockout predictions"
-          className="w-full rounded-lg border border-cyan-400/15 bg-[#05081a] py-1.5 pl-9 pr-3 text-xs text-white placeholder:text-slate-400 focus:border-cyan-400/50 focus:outline-none"
         />
       </div>
+      <SearchInput
+        value={searchTerm}
+        onChange={(raw) => {
+          const result = validateSearchQuery(raw);
+          setSearchTerm(result.ok ? result.value : '');
+          setListPage(1);
+        }}
+        placeholder="Search medicine or facility..."
+        label="Search stockout predictions"
+      />
     </div>
   );
 }
@@ -111,9 +88,9 @@ function StockoutFilters({ filterBand, setFilterBand, setListPage, searchTerm, s
 function StockoutRow({ r, selected, setSelected }) {
   return (
     <tr
-      key={`${r.facilityId}-${r.medicineId}`}
-      onClick={() => setSelected(`${r.facilityId}-${r.medicineId}`)}
-      className={`cursor-pointer transition hover:bg-white/5 ${selected === `${r.facilityId}-${r.medicineId}` ? 'bg-cyan-400/10' : ''}`}
+      key={pairKey(r)}
+      onClick={() => setSelected(pairKey(r))}
+      className={`cursor-pointer transition hover:bg-white/5 ${selected === pairKey(r) ? 'bg-cyan-400/10' : ''}`}
     >
       <td className="py-2.5 text-slate-100">{r.medicineName}</td>
       <td className="py-2.5 text-slate-400">{r.facilityName}</td>
@@ -137,11 +114,7 @@ function StockoutRow({ r, selected, setSelected }) {
       </td>
       <td className="py-2.5 text-slate-400">{formatDate(r.stockoutDate)}</td>
       <td className="py-2.5 text-right">
-        <span
-          className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[r.band] || RISK_STYLES.LOW}`}
-        >
-          {r.band}
-        </span>
+        <RiskBadge band={r.band} />
       </td>
     </tr>
   );
@@ -157,9 +130,7 @@ function StockoutTablePanel({ paginated, filtered, safePage, totalPages, selecte
         </span>
       </div>
       {filtered.length === 0 ? (
-        <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
-          No pairs match this filter.
-        </div>
+        <EmptyPanel>No pairs match this filter.</EmptyPanel>
       ) : (
         <div className="hidden overflow-x-auto md:block">
           <table
@@ -168,36 +139,20 @@ function StockoutTablePanel({ paginated, filtered, safePage, totalPages, selecte
           >
             <thead>
               <tr className="border-b border-cyan-400/10 text-slate-400">
-                <th scope="col" className="pb-2 font-normal">
-                  Medicine
-                </th>
-                <th scope="col" className="pb-2 font-normal">
-                  Facility
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Stock
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Use / Day
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Days Left
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Trend
-                </th>
-                <th scope="col" className="pb-2 font-normal">
-                  Stockout Date
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Risk
-                </th>
+                <Th>Medicine</Th>
+                <Th>Facility</Th>
+                <Th right>Stock</Th>
+                <Th right>Use / Day</Th>
+                <Th right>Days Left</Th>
+                <Th right>Trend</Th>
+                <Th>Stockout Date</Th>
+                <Th right>Risk</Th>
               </tr>
             </thead>
             <tbody className="divide-y divide-cyan-400/5">
               {paginated.map((r) => (
                 <StockoutRow
-                  key={`${r.facilityId}-${r.medicineId}`}
+                  key={pairKey(r)}
                   r={r}
                   selected={selected}
                   setSelected={setSelected}
@@ -214,10 +169,10 @@ function StockoutTablePanel({ paginated, filtered, safePage, totalPages, selecte
 function MobileCard({ r, decision, selected, setSelected, setPage }) {
   return (
     <article
-      key={`${r.facilityId}-${r.medicineId}`}
-      onClick={() => setSelected(`${r.facilityId}-${r.medicineId}`)}
+      key={pairKey(r)}
+      onClick={() => setSelected(pairKey(r))}
       className={`panel cursor-pointer space-y-2 p-4 ${
-        selected === `${r.facilityId}-${r.medicineId}` ? 'border-cyan-400/50' : ''
+        selected === pairKey(r) ? 'border-cyan-400/50' : ''
       }`}
     >
       <div className="flex items-start justify-between gap-2">
@@ -268,9 +223,9 @@ function MobileCards({ filtered, paginated, decisionByPair, selected, setSelecte
       <div className="space-y-3 md:hidden">
         {paginated.map((r) => (
           <MobileCard
-            key={`${r.facilityId}-${r.medicineId}`}
+            key={pairKey(r)}
             r={r}
-            decision={decisionByPair.get(`${r.facilityId}-${r.medicineId}`)}
+            decision={decisionByPair.get(pairKey(r))}
             selected={selected}
             setSelected={setSelected}
             setPage={setPage}
@@ -288,11 +243,7 @@ function SelectedPanel({ sel, maxHistory }) {
         <h2 className="text-lg font-bold text-white">
           {sel.medicineName} at {sel.facilityName} — {sel.facilityFullName}
         </h2>
-        <span
-          className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[sel.band] || RISK_STYLES.LOW}`}
-        >
-          {sel.band}
-        </span>
+        <RiskBadge band={sel.band} />
       </div>
       <p className="text-sm leading-relaxed text-slate-300">{sel.explanation}</p>
       <div>
@@ -313,22 +264,17 @@ function SelectedPanel({ sel, maxHistory }) {
         </div>
       </div>
       <div className="grid grid-cols-2 gap-3 font-mono text-xs md:grid-cols-4">
-        <div className="rounded-lg bg-white/[0.03] p-3">
-          <div className="label">Stock</div>
-          <div className="mt-1 text-base font-bold text-white">{sel.stock} units</div>
-        </div>
-        <div className="rounded-lg bg-white/[0.03] p-3">
-          <div className="label">Lead Time</div>
-          <div className="mt-1 text-base font-bold text-white">{sel.leadTimeDays} days</div>
-        </div>
-        <div className="rounded-lg bg-white/[0.03] p-3">
-          <div className="label">Unit Cost</div>
-          <div className="mt-1 text-base font-bold text-white">₹{sel.unitCost}</div>
-        </div>
-        <div className="rounded-lg bg-white/[0.03] p-3">
-          <div className="label">Stockout Date</div>
-          <div className="mt-1 text-base font-bold text-white">{formatDate(sel.stockoutDate)}</div>
-        </div>
+        {[
+          ['Stock', `${sel.stock} units`],
+          ['Lead Time', `${sel.leadTimeDays} days`],
+          ['Unit Cost', `₹${sel.unitCost}`],
+          ['Stockout Date', formatDate(sel.stockoutDate)]
+        ].map(([label, value]) => (
+          <div key={label} className="rounded-lg bg-white/[0.03] p-3">
+            <div className="label">{label}</div>
+            <div className="mt-1 text-base font-bold text-white">{value}</div>
+          </div>
+        ))}
       </div>
     </div>
   );
@@ -354,7 +300,7 @@ export default function Stockouts() {
   );
 
   const sel = selected
-    ? stockouts.find((r) => `${r.facilityId}-${r.medicineId}` === selected)
+    ? stockouts.find((r) => pairKey(r) === selected)
     : null;
   const maxHistory = sel ? Math.max(...sel.history, 1) : 1;
 

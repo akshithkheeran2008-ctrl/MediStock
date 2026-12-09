@@ -1,4 +1,3 @@
-import React from 'react';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';

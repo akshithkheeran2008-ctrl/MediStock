@@ -1,11 +1,12 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { ArrowRight, Check, X, MapPin, Share2 } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { haversineKm } from '../services/core.js';
 import { addDays, formatDate, SIM_DATE, travelTimeLabel } from '../services';
 import { shareText, proposalShareText } from '../utils/share.js';
-import { RISK_STYLES, STATUS_STYLES } from '../constants/risk.js';
+import { STATUS_STYLES } from '../constants/risk.js';
+import { StatGrid, Badge, RiskBadge, EmptyPanel } from '../components/ui.jsx';
 
 async function shareProposal(p, addToast) {
   const travel = travelTimeLabel(p.distanceKm);
@@ -34,28 +35,14 @@ function buildFacilitySummary(facilities, stockouts) {
 
 function RedistributionStats({ stats }) {
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Proposals Awaiting Decision</div>
-        <div className="font-display text-2xl font-bold text-amber-300">{stats.pending}</div>
-        <div className="text-[10px] text-slate-400">Pending approval</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Units Awaiting Transfer</div>
-        <div className="font-display text-2xl font-bold text-cyan-300">{stats.unitsPending}</div>
-        <div className="text-[10px] text-slate-400">Across pending proposals</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Transfers Approved</div>
-        <div className="font-display text-2xl font-bold text-emerald-400">{stats.approved}</div>
-        <div className="text-[10px] text-slate-400">Authorised and logged</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Transfers Denied</div>
-        <div className="font-display text-2xl font-bold text-rose-400">{stats.denied}</div>
-        <div className="text-[10px] text-slate-400">Blocked and logged</div>
-      </div>
-    </div>
+    <StatGrid
+      items={[
+        ['Proposals Awaiting Decision', stats.pending, 'text-amber-300', 'Pending approval'],
+        ['Units Awaiting Transfer', stats.unitsPending, 'text-cyan-300', 'Across pending proposals'],
+        ['Transfers Approved', stats.approved, 'text-emerald-400', 'Authorised and logged'],
+        ['Transfers Denied', stats.denied, 'text-rose-400', 'Blocked and logged']
+      ]}
+    />
   );
 }
 
@@ -65,23 +52,19 @@ function ProposalCard({ p, decideProposal, handleShare }) {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 font-mono text-sm">
           <span className="font-bold text-white">{p.id}</span>
-          <span
-            className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[p.urgency] || RISK_STYLES.LOW}`}
-          >
-            {p.urgency}
-          </span>
-          <span
-            className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${STATUS_STYLES[p.status] || STATUS_STYLES.PENDING}`}
-          >
-            {p.status}
-          </span>
-          <span
-            className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${p.feasibility === 'LATE' ? 'bg-rose-400/15 text-rose-300 ring-rose-400/30' : 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'}`}
+          <RiskBadge band={p.urgency} />
+          <Badge tone={STATUS_STYLES[p.status] || STATUS_STYLES.PENDING}>{p.status}</Badge>
+          <Badge
+            tone={
+              p.feasibility === 'LATE'
+                ? 'bg-rose-400/15 text-rose-300 ring-rose-400/30'
+                : 'bg-emerald-400/15 text-emerald-300 ring-emerald-400/30'
+            }
           >
             {p.feasibility === 'LATE'
               ? `LATE · +${Math.abs(p.arrivalMarginHours)} h`
               : `FEASIBLE · ${p.arrivalMarginHours} h spare`}
-          </span>
+          </Badge>
         </div>
         {p.status === 'PENDING' ? (
           <div className="flex flex-wrap gap-2">
@@ -93,7 +76,7 @@ function ProposalCard({ p, decideProposal, handleShare }) {
             </button>
             <button
               onClick={() => decideProposal(p.id, 'deny')}
-              className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-rose-500 px-3 py-1.5 font-sans text-xs font-bold text-white transition hover:bg-rose-400"
+              className="flex min-h-[44px] cursor-pointer items-center gap-1.5 rounded-lg bg-rose-600 px-3 py-1.5 font-sans text-xs font-bold text-white transition hover:bg-rose-700"
             >
               <X className="h-3.5 w-3.5" /> Deny
             </button>
@@ -132,10 +115,10 @@ function ProposalsPanel({ proposals, decideProposal, handleShare }) {
         <h2 className="text-lg font-bold text-white">Transfer Proposals</h2>
       </div>
       {proposals.length === 0 ? (
-        <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
+        <EmptyPanel>
           No redistribution is needed right now — no facility is short of a medicine another holds
           in surplus.
-        </div>
+        </EmptyPanel>
       ) : (
         <div className="space-y-3">
           {proposals.map((p) => (

@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { inr, formatDate } from '../services';
 import { ACTION_STYLES } from '../constants/risk.js';
+import { StatGrid, Th, EmptyPanel } from '../components/ui.jsx';
 
 const WINDOWS = [7, 14, 30];
 
@@ -10,41 +11,21 @@ function ExpiryTable({ filtered, windowDays }) {
   return (
     <>
       {filtered.length === 0 ? (
-        <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
-          No batches expire within {windowDays} days.
-        </div>
+        <EmptyPanel>No batches expire within {windowDays} days.</EmptyPanel>
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left font-mono text-xs" aria-label="Batches expiring soon">
             <thead>
               <tr className="border-b border-cyan-400/10 text-slate-400">
-                <th scope="col" className="pb-2 font-normal">
-                  Batch
-                </th>
-                <th scope="col" className="pb-2 font-normal">
-                  Medicine
-                </th>
-                <th scope="col" className="pb-2 font-normal">
-                  Facility
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Qty
-                </th>
-                <th scope="col" className="pb-2 font-normal">
-                  Expires
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Days Left
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  At Risk
-                </th>
-                <th scope="col" className="pb-2 text-right font-normal">
-                  Wastage
-                </th>
-                <th scope="col" className="pb-2 font-normal">
-                  Recommended Action
-                </th>
+                <Th>Batch</Th>
+                <Th>Medicine</Th>
+                <Th>Facility</Th>
+                <Th right>Qty</Th>
+                <Th>Expires</Th>
+                <Th right>Days Left</Th>
+                <Th right>At Risk</Th>
+                <Th right>Wastage</Th>
+                <Th>Recommended Action</Th>
               </tr>
             </thead>
             <tbody className="divide-y divide-cyan-400/5">
@@ -107,28 +88,19 @@ export default function Expiry() {
         desc="Every batch expiring within 30 days, with the quantity projected to expire before it can be consumed and the money that wastage represents. At-risk quantity = batch quantity − (daily consumption × days until expiry)."
       />
 
-      <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-        <div className="panel panel-corners card-hover p-4 space-y-1">
-          <div className="label">Batches Expiring ≤7 Days</div>
-          <div className="font-display text-2xl font-bold text-rose-400">{stats.d7}</div>
-          <div className="text-[10px] text-slate-400">Act this week</div>
-        </div>
-        <div className="panel panel-corners card-hover p-4 space-y-1">
-          <div className="label">Batches Expiring ≤14 Days</div>
-          <div className="font-display text-2xl font-bold text-orange-300">{stats.d14}</div>
-          <div className="text-[10px] text-slate-400">Within two weeks</div>
-        </div>
-        <div className="panel panel-corners card-hover p-4 space-y-1">
-          <div className="label">Batches Expiring ≤30 Days</div>
-          <div className="font-display text-2xl font-bold text-amber-300">{stats.d30}</div>
-          <div className="text-[10px] text-slate-400">Full watch window</div>
-        </div>
-        <div className="panel panel-corners card-hover p-4 space-y-1">
-          <div className="label">Total Wastage Value</div>
-          <div className="font-display text-2xl font-bold text-amber-300">{inr(stats.wastage)}</div>
-          <div className="text-[10px] text-slate-400">Stock projected to expire unused</div>
-        </div>
-      </div>
+      <StatGrid
+        items={[
+          ['Batches Expiring ≤7 Days', stats.d7, 'text-rose-400', 'Act this week'],
+          ['Batches Expiring ≤14 Days', stats.d14, 'text-orange-300', 'Within two weeks'],
+          ['Batches Expiring ≤30 Days', stats.d30, 'text-amber-300', 'Full watch window'],
+          [
+            'Total Wastage Value',
+            inr(stats.wastage),
+            'text-amber-300',
+            'Stock projected to expire unused'
+          ]
+        ]}
+      />
 
       <div className="panel flex flex-wrap items-center justify-between gap-4 p-4 font-mono text-xs">
         <div className="flex items-center gap-2">

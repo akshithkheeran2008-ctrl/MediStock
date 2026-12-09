@@ -1,44 +1,28 @@
-import React, { useMemo } from 'react';
+import { useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { inr, formatDate } from '../services';
-import { RISK_STYLES } from '../constants/risk.js';
+import { StatGrid, RiskBadge, Th, EmptyPanel } from '../components/ui.jsx';
 
 function ProcurementStats({ stats }) {
   return (
-    <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Orders Recommended</div>
-        <div className="font-display text-2xl font-bold text-cyan-300">{stats.count}</div>
-        <div className="text-[10px] text-slate-400">Medicine × facility pairs</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Total Units to Order</div>
-        <div className="font-display text-2xl font-bold text-white">{stats.totalUnits}</div>
-        <div className="text-[10px] text-slate-400">Across all recommendations</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Total Estimated Cost</div>
-        <div className="font-display text-2xl font-bold text-purple-300">
-          {inr(stats.totalCost)}
-        </div>
-        <div className="text-[10px] text-slate-400">At current unit costs</div>
-      </div>
-      <div className="panel panel-corners card-hover p-4 space-y-1">
-        <div className="label">Orders Arriving Late</div>
-        <div className="font-display text-2xl font-bold text-rose-400">{stats.late}</div>
-        <div className="text-[10px] text-slate-400">Arrival after stockout date</div>
-      </div>
-    </div>
+    <StatGrid
+      items={[
+        ['Orders Recommended', stats.count, 'text-cyan-300', 'Medicine × facility pairs'],
+        ['Total Units to Order', stats.totalUnits, 'text-white', 'Across all recommendations'],
+        ['Total Estimated Cost', inr(stats.totalCost), 'text-purple-300', 'At current unit costs'],
+        ['Orders Arriving Late', stats.late, 'text-rose-400', 'Arrival after stockout date']
+      ]}
+    />
   );
 }
 
 function ProcurementTable({ procurement }) {
   return procurement.length === 0 ? (
-    <div className="panel flex items-center justify-center p-8 text-center font-mono text-xs text-slate-400">
+    <EmptyPanel>
       No orders are needed — every facility holds enough stock for its lead time plus buffer.
-    </div>
+    </EmptyPanel>
   ) : (
     <div className="hidden overflow-x-auto md:block">
       <table
@@ -47,33 +31,15 @@ function ProcurementTable({ procurement }) {
       >
         <thead>
           <tr className="border-b border-cyan-400/10 text-slate-400">
-            <th scope="col" className="pb-2 font-normal">
-              Medicine
-            </th>
-            <th scope="col" className="pb-2 font-normal">
-              Facility
-            </th>
-            <th scope="col" className="pb-2 text-right font-normal">
-              Order Qty
-            </th>
-            <th scope="col" className="pb-2 text-right font-normal">
-              Unit Cost
-            </th>
-            <th scope="col" className="pb-2 text-right font-normal">
-              Total Cost
-            </th>
-            <th scope="col" className="pb-2 text-right font-normal">
-              Lead Time
-            </th>
-            <th scope="col" className="pb-2 font-normal">
-              Stockout Date
-            </th>
-            <th scope="col" className="pb-2 font-normal">
-              Arrival Date
-            </th>
-            <th scope="col" className="pb-2 font-normal">
-              Timing
-            </th>
+            <Th>Medicine</Th>
+            <Th>Facility</Th>
+            <Th right>Order Qty</Th>
+            <Th right>Unit Cost</Th>
+            <Th right>Total Cost</Th>
+            <Th right>Lead Time</Th>
+            <Th>Stockout Date</Th>
+            <Th>Arrival Date</Th>
+            <Th>Timing</Th>
           </tr>
         </thead>
         <tbody className="divide-y divide-cyan-400/5">
@@ -139,26 +105,16 @@ function ProcurementMobileCards({ procurement }) {
             </span>
           </div>
           <div className="grid grid-cols-3 gap-2 font-mono text-xs">
-            <div className="rounded-lg bg-white/[0.03] p-2">
-              <div className="label">Lead Time</div>
-              <div className="mt-0.5 text-sm font-bold text-white">{p.leadTimeDays} days</div>
-            </div>
-            <div className="rounded-lg bg-white/[0.03] p-2">
-              <div className="label">Stockout</div>
-              <div className="mt-0.5 text-sm font-bold text-white">
-                {formatDate(p.stockoutDate)}
+            {[
+              ['Lead Time', `${p.leadTimeDays} days`, 'text-white'],
+              ['Stockout', formatDate(p.stockoutDate), 'text-white'],
+              ['Arrival', formatDate(p.arrivalDate), p.arrivesAfterStockout ? 'text-rose-300' : 'text-white']
+            ].map(([label, value, tone]) => (
+              <div key={label} className="rounded-lg bg-white/[0.03] p-2">
+                <div className="label">{label}</div>
+                <div className={`mt-0.5 text-sm font-bold ${tone}`}>{value}</div>
               </div>
-            </div>
-            <div className="rounded-lg bg-white/[0.03] p-2">
-              <div className="label">Arrival</div>
-              <div
-                className={`mt-0.5 text-sm font-bold ${
-                  p.arrivesAfterStockout ? 'text-rose-300' : 'text-white'
-                }`}
-              >
-                {formatDate(p.arrivalDate)}
-              </div>
-            </div>
+            ))}
           </div>
           <p className="text-sm leading-relaxed text-slate-400">{p.reason}</p>
         </article>
@@ -184,11 +140,7 @@ function RecommendationsPanel({ procurement, stats }) {
         </span>
         <span className="text-slate-400">
           Risk of the first row:{' '}
-          <span
-            className={`inline-flex items-center rounded px-1.5 py-0.5 font-mono text-[10px] font-bold ring-1 ${RISK_STYLES[procurement[0]?.band || 'LOW']}`}
-          >
-            {procurement[0]?.band || 'LOW'}
-          </span>
+          <RiskBadge band={procurement[0]?.band || 'LOW'} />
         </span>
       </div>
     </div>
