@@ -14,15 +14,18 @@ function collectEnvErrors(env, port, sessionSecret, dbPath) {
   if (sessionSecret.length > 0 && sessionSecret.length < 32) {
     errors.push('SESSION_SECRET must be at least 32 characters when set');
   }
-  if (env.NODE_ENV === 'production' && sessionSecret.length === 0) {
-    errors.push('SESSION_SECRET is required in production');
+  const devDefaultsAllowed = env.MEDISTOCK_ALLOW_DEV_DEFAULTS === '1' || env.NODE_ENV === 'test';
+  if (!devDefaultsAllowed && sessionSecret.length === 0) {
+    errors.push(
+      'SESSION_SECRET is required (set MEDISTOCK_ALLOW_DEV_DEFAULTS=1 only for local demo)'
+    );
   }
   if (dbPath.trim() === '') errors.push('DB_PATH must be a non-empty path');
-  if (env.NODE_ENV === 'production') {
+  if (!devDefaultsAllowed) {
     const seed = [env.ADMIN_PASSWORD, env.OPERATOR_PASSWORD, env.VIEWER_PASSWORD];
     if (seed.some((value) => !value || DEMO_PASSWORDS.includes(value))) {
       errors.push(
-        'ADMIN_PASSWORD, OPERATOR_PASSWORD and VIEWER_PASSWORD must be set to non-demo values in production'
+        'ADMIN_PASSWORD, OPERATOR_PASSWORD and VIEWER_PASSWORD must be set to non-demo values (or MEDISTOCK_ALLOW_DEV_DEFAULTS=1 for local demo)'
       );
     }
   }
@@ -44,6 +47,7 @@ export function validateBackendEnv(env = process.env) {
     isProduction,
     sessionSecret: sessionSecret || DEV_SECRET,
     usingDevSecret: !sessionSecret,
+    corsOrigins: (env.CORS_ORIGIN ?? '').split(',').map((o) => o.trim()).filter(Boolean),
     seedPasswords: {
       admin: env.ADMIN_PASSWORD ?? 'admin-demo-password',
       operator: env.OPERATOR_PASSWORD ?? 'operator-demo-password',

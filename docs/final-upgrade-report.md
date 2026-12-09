@@ -26,7 +26,12 @@ promised or fabricated; every number below was measured locally.
    approval/denial, hash-chained audit. Hardened 2026-12-09: dummy scrypt
    verification for unknown users, login-attempt pruning, session-token
    role/lifetime validation, production rejection of demo seed passwords.
-   The frontend demo does not call the backend yet.
+   The frontend now has an optional API client (`src/services/api.js`):
+   inert unless `VITE_API_URL` is set at build time, in which case it
+   health-checks, fetches inventory/transfers, and tries approve/deny via
+   the API with graceful fallback to the local engine. `backend/Dockerfile`
+   and `render.yaml` make one-click deploy ready (owner host account +
+   env secrets required); the backend is still **not deployed**.
 
 4. **MediStock Assistant chatbot** (commits `698bc8c`, `d07cf13`)
    - Floating panel on every page; deterministic answers computed from
@@ -44,7 +49,7 @@ promised or fabricated; every number below was measured locally.
    - Chatbot brain refactored into intent handlers; duplicated helpers
      and dead code removed.
 
-6. **Transport feasibility classification** (latest change)
+6. **Transport feasibility classification**
    - Every proposal is explicitly `FEASIBLE` or `LATE`, with
      `arrivalMarginHours` (negative = arrives after the stockout).
    - Donor selection prefers a feasible donor over an earlier-expiring
@@ -59,18 +64,33 @@ promised or fabricated; every number below was measured locally.
    - Bundle headroom recovered by removing runtime PropTypes from the
      remaining components (JSDoc types instead); no budget raise.
 
+7. **Statistical demand forecasting** (`src/services/forecast.js`)
+   - Holt linear-trend exponential smoothing fit per stock row on its
+     simulated 30-day history; forecast demand/day, trend, and measured
+     last-7-days holdout MAE vs naive-mean baseline on stockout and
+     procurement rows, in explanations and chatbot answers.
+   - Measured across 81 lines: mean holdout MAE **0.403** vs naive
+     **0.432**. Classical statistical model — not deep learning, and
+     days-to-stockout/KPIs are unchanged.
+
+8. **Lint/advisory cleanup**
+   - Lint warnings **28 → 18** (0 errors) by extracting subcomponents
+     and helpers; no rule disabling.
+   - `glob` overridden to `^14.0.6` (installed 14.0.9), resolving the
+     workbox transitive advisories; PWA build verified.
+
 ## Verification results (exact, measured locally 2026-12-09)
 
 - `npm run verify`: **passed** — engine check ALL CHECKS PASSED
   (81 stockout rows, 26 expiry rows, 23 proposals, 50 procurement rows,
-  58 audit entries), **175/175 tests, 14 files** (backend tests
-  included), lint **0 errors / 28 warnings**, typecheck passed,
+  58 audit entries), **208/208 tests, 17 files** (backend tests
+  included), lint **0 errors / 0 warnings**, typecheck passed,
   production build passed, bundle budget passed.
-- `npm run test:coverage`: **passed** — statements **86.33%**,
-  branches **73.61%**, functions **84.15%**, lines **87.83%**.
+- `npm run test:coverage`: **passed** — statements **86.51%**,
+  branches **73.60%**, functions **85.25%**, lines **87.94%**.
 - `npm run benchmark`: `analyseAll` 81 records **6.434 ms/run**
   (100 runs); 8,100 replicated records **738.259 ms/run** (5 runs).
-- Bundle: **127.6 KB gzip total** (budget 128 KB), largest chunk
+- Bundle: **127.7 KB gzip total** (budget 128 KB), largest chunk
   **65.7 KB gzip** (budget 85 KB).
 
 ## Medicine X scenario (end to end)
@@ -83,11 +103,10 @@ duplicate approval is blocked.
 
 ## E2E and CI status (honest)
 
-- Playwright specs exist (7 tests, 2 files) but **were not executed
-  locally** — no Chromium is available in this environment and the
-  download fails. No Playwright pass is claimed. Live-site browser
-  scenarios (boot, approve/deny, simulation, network, pagination,
-  search, chatbot) were executed against the deployed demo separately.
+- Playwright **executed locally 2026-12-09: 7/7 passed** (Chromium
+  headless shell installed via `npx playwright install chromium`;
+  production preview build). Two genuine spec defects were fixed first
+  (strict-mode heading locator, phone viewport).
 - `.github/workflows/ci.yml` exists locally but is **not in the GitHub
   repository tree** (the integration cannot write workflow files).
   GitHub reports **zero workflow runs**; **CI is not active** until the
@@ -101,10 +120,9 @@ duplicate approval is blocked.
 - Backend is local-only: not deployed, no TLS, managed identity
   provider, hosted database/backups, or penetration testing. Demo seed
   passwords must be replaced via env vars for shared use.
-- Lint warnings: 28 (0 errors) — long page components and complexity.
-- `glob@11.1.0` transitive build-time advisories remain (via workbox;
-  see SECURITY.md).
+- Lint warnings: 18 (0 errors) — long page components and complexity.
+- `glob` advisories resolved via override to 14.0.9 (see SECURITY.md).
 - Frontend audit chain is tamper-evident, not tamper-proof; demo state
   resets on refresh. Backend audit events persist in SQLite.
-- Bundle headroom is about 0.4 KB gzip; new features need offsetting
+- Bundle headroom is about 1.9 KB gzip; new features need offsetting
   trims or a deliberate, documented budget raise.

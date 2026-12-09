@@ -60,41 +60,81 @@ export function hasPermission(role, permission) {
 const REQUIRED_ENV = ['DATABASE_URL', 'AUTH_ISSUER', 'AUTH_AUDIENCE', 'SESSION_SECRET'];
 
 /**
- * Validate production environment configuration. Secrets are only checked
- * for presence/length and are never returned or logged.
  * @param {Record<string, string | undefined>} env
- * @returns {{ ok: true, value: { databaseUrl: string, authIssuer: string, authAudience: string, port: number } } | { ok: false, error: string }}
+ * @returns {string | null}
  */
-export function validateProductionEnv(env) {
-  if (!env || typeof env !== 'object') {
-    return { ok: false, error: 'Environment object is required.' };
-  }
+function requiredEnvError(env) {
   for (const key of REQUIRED_ENV) {
     if (typeof env[key] !== 'string' || env[key].trim().length === 0) {
-      return { ok: false, error: `Missing required environment variable: ${key}` };
+      return `Missing required environment variable: ${key}`;
     }
   }
-  if ((env.SESSION_SECRET ?? '').length < 32) {
-    return { ok: false, error: 'SESSION_SECRET must be at least 32 characters.' };
-  }
-  let databaseUrl;
-  let authIssuer;
+  return null;
+}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @returns {string | null}
+ */
+function sessionSecretError(env) {
+  return (env.SESSION_SECRET ?? '').length < 32
+    ? 'SESSION_SECRET must be at least 32 characters.'
+    : null;
+}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @returns {{ databaseUrl: URL, authIssuer: URL } | null}
+ */
+function parseEnvUrls(env) {
   try {
-    databaseUrl = new URL(env.DATABASE_URL ?? '');
-    authIssuer = new URL(env.AUTH_ISSUER ?? '');
+    return {
+      databaseUrl: new URL(env.DATABASE_URL ?? ''),
+      authIssuer: new URL(env.AUTH_ISSUER ?? '')
+    };
   } catch {
-    return { ok: false, error: 'DATABASE_URL and AUTH_ISSUER must be valid URLs.' };
+    return null;
   }
-  if (!['postgres:', 'postgresql:'].includes(databaseUrl.protocol)) {
-    return { ok: false, error: 'DATABASE_URL must use postgres:// or postgresql://.' };
+}
+
+/**
+ * @param {{ databaseUrl: URL, authIssuer: URL }} urls
+ * @returns {string | null}
+ */
+function envUrlProtocolError(urls) {
+  if (!['postgres:', 'postgresql:'].includes(urls.databaseUrl.protocol)) {
+    return 'DATABASE_URL must use postgres:// or postgresql://.';
   }
-  if (authIssuer.protocol !== 'https:') {
-    return { ok: false, error: 'AUTH_ISSUER must use https://.' };
+  if (urls.authIssuer.protocol !== 'https:') {
+    return 'AUTH_ISSUER must use https://.';
   }
-  const port = env.PORT === undefined ? 8080 : Number(env.PORT);
-  if (!Number.isInteger(port) || port < 1 || port > 65535) {
-    return { ok: false, error: 'PORT must be an integer between 1 and 65535.' };
-  }
+  return null;
+}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @returns {number}
+ */
+function envPort(env) {
+  return env.PORT === undefined ? 8080 : Number(env.PORT);
+}
+
+/**
+ * @param {number} port
+ * @returns {string | null}
+ */
+function envPortError(port) {
+  return !Number.isInteger(port) || port < 1 || port > 65535
+    ? 'PORT must be an integer between 1 and 65535.'
+    : null;
+}
+
+/**
+ * @param {Record<string, string | undefined>} env
+ * @param {number} port
+ * @returns {{ ok: true, value: { databaseUrl: string, authIssuer: string, authAudience: string, port: number } }}
+ */
+function envSuccess(env, port) {
   return {
     ok: true,
     value: {
@@ -104,6 +144,32 @@ export function validateProductionEnv(env) {
       port
     }
   };
+}
+
+/**
+ * Validate production environment configuration. Secrets are only checked
+ * for presence/length and are never returned or logged.
+ * @param {Record<string, string | undefined>} env
+ * @returns {{ ok: true, value: { databaseUrl: string, authIssuer: string, authAudience: string, port: number } } | { ok: false, error: string }}
+ */
+export function validateProductionEnv(env) {
+  if (!env || typeof env !== 'object') {
+    return { ok: false, error: 'Environment object is required.' };
+  }
+  const requiredError = requiredEnvError(env);
+  if (requiredError) return { ok: false, error: requiredError };
+  const secretError = sessionSecretError(env);
+  if (secretError) return { ok: false, error: secretError };
+  const urls = parseEnvUrls(env);
+  if (!urls) {
+    return { ok: false, error: 'DATABASE_URL and AUTH_ISSUER must be valid URLs.' };
+  }
+  const protocolError = envUrlProtocolError(urls);
+  if (protocolError) return { ok: false, error: protocolError };
+  const port = envPort(env);
+  const portError = envPortError(port);
+  if (portError) return { ok: false, error: portError };
+  return envSuccess(env, port);
 }
 
 /**

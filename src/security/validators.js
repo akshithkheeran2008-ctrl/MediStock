@@ -280,6 +280,97 @@ function validateHistory(history, row, issues) {
 }
 
 /**
+ * @param {Record<string, unknown>} batch
+ * @param {string} row
+ * @param {Set<string>} seenBatches
+ * @param {import('../services/types.js').ValidationIssue[]} issues
+ */
+function validateBatchId(batch, row, seenBatches, issues) {
+  const batchId = validateSafeIdentifier(batch.batchId, 'Batch id');
+  if (!batchId.ok) addIssue(issues, row, 'Batch id is missing or invalid.');
+  else if (seenBatches.has(batchId.value)) {
+    addIssue(issues, row, `Duplicate batch id ${batchId.value}.`);
+  } else seenBatches.add(batchId.value);
+}
+
+/**
+ * @param {Record<string, unknown>} batch
+ * @param {string} row
+ * @param {import('../services/types.js').ValidationIssue[]} issues
+ * @param {{ field: string, label: string, max: number }} options
+ * @returns {import('../services/types.js').ValidationResult<number>}
+ */
+function validateBatchField(batch, row, issues, { field, label, max }) {
+  const result = validateBoundedNumber(batch[field], { label, min: 0, max });
+  if (!result.ok) {
+    const value = batch[field];
+    addIssue(
+      issues,
+      row,
+      typeof value === 'number' && value < 0
+        ? `Batch ${String(batch.batchId)} has negative ${field}.`
+        : result.error
+    );
+  }
+  return result;
+}
+
+/**
+ * Validate one stock record's facility/medicine references and pair
+ * uniqueness, in the original issue order. Returns the display row label.
+ * @param {Record<string, unknown>} record
+ * @param {{ facilities: unknown, medicines: unknown, facilityIds: Set<string>, medicineIds: Set<string>, seenPairs: Set<string> }} refs
+ * @param {import('../services/types.js').ValidationIssue[]} issues
+ * @returns {string}
+ */
+function validateRecordRefs(record, refs, issues) {
+  const { facilities, medicines, facilityIds, medicineIds, seenPairs } = refs;
+  const facilityId = validateSafeIdentifier(record.facilityId, 'Facility id');
+  const medicineId = validateSafeIdentifier(record.medicineId, 'Medicine id');
+  const row = `${facilityId.ok ? facilityId.value : '?'} / ${medicineId.ok ? medicineId.value : '?'}`;
+
+  if (!facilityId.ok) addIssue(issues, row, 'Missing or invalid facility id.');
+  else if (Array.isArray(facilities) && !facilityIds.has(facilityId.value)) {
+    addIssue(issues, row, 'Unknown facility id.');
+  }
+  if (!medicineId.ok) addIssue(issues, row, 'Missing or invalid medicine id.');
+  else if (Array.isArray(medicines) && !medicineIds.has(medicineId.value)) {
+    addIssue(issues, row, 'Unknown medicine id.');
+  }
+
+  if (facilityId.ok && medicineId.ok) {
+    const pair = `${facilityId.value}|${medicineId.value}`;
+    if (seenPairs.has(pair)) addIssue(issues, row, 'Duplicate facility × medicine record.');
+    seenPairs.add(pair);
+  }
+  return row;
+}
+
+/**
+ * @param {Record<string, unknown>} record
+ * @param {string} row
+ * @param {import('../services/types.js').ValidationIssue[]} issues
+ * @returns {import('../services/types.js').ValidationResult<number>}
+ */
+function validateStockQuantity(record, row, issues) {
+  const stockQty = validateBoundedNumber(record.stock, {
+    label: 'Stock',
+    min: 0,
+    max: INPUT_BOUNDS.maxStockQuantity
+  });
+  if (!stockQty.ok) {
+    addIssue(
+      issues,
+      row,
+      typeof record.stock === 'number' && record.stock < 0
+        ? `Negative stock (${record.stock}) — treated as 0.`
+        : stockQty.error
+    );
+  }
+  return stockQty;
+}
+
+/**
  * @param {unknown} batches
  * @param {string} row
  * @param {Set<string>} seenBatches
@@ -301,42 +392,21 @@ function validateBatches(batches, row, seenBatches, issues) {
       continue;
     }
 
-    const batchId = validateSafeIdentifier(batch.batchId, 'Batch id');
-    if (!batchId.ok) addIssue(issues, row, 'Batch id is missing or invalid.');
-    else if (seenBatches.has(batchId.value)) {
-      addIssue(issues, row, `Duplicate batch id ${batchId.value}.`);
-    } else seenBatches.add(batchId.value);
+    validateBatchId(batch, row, seenBatches, issues);
 
-    const qty = validateBoundedNumber(batch.qty, {
+    const qty = validateBatchField(batch, row, issues, {
+      field: 'qty',
       label: 'Batch quantity',
-      min: 0,
       max: INPUT_BOUNDS.maxBatchQuantity
     });
-    if (!qty.ok) {
-      addIssue(
-        issues,
-        row,
-        typeof batch.qty === 'number' && batch.qty < 0
-          ? `Batch ${String(batch.batchId)} has negative qty.`
-          : qty.error
-      );
-      reliable = false;
-    } else total += qty.value;
+    if (!qty.ok) reliable = false;
+    else total += qty.value;
 
-    const expiryDays = validateBoundedNumber(batch.expiryDays, {
+    validateBatchField(batch, row, issues, {
+      field: 'expiryDays',
       label: 'Batch expiryDays',
-      min: 0,
       max: INPUT_BOUNDS.maxExpiryDays
     });
-    if (!expiryDays.ok) {
-      addIssue(
-        issues,
-        row,
-        typeof batch.expiryDays === 'number' && batch.expiryDays < 0
-          ? `Batch ${String(batch.batchId)} has negative expiryDays.`
-          : expiryDays.error
-      );
-    }
   }
   return reliable ? total : null;
 }
@@ -372,39 +442,12 @@ export function validateInventoryDataset(stock, facilities, medicines) {
       continue;
     }
 
-    const facilityId = validateSafeIdentifier(record.facilityId, 'Facility id');
-    const medicineId = validateSafeIdentifier(record.medicineId, 'Medicine id');
-    const row = `${facilityId.ok ? facilityId.value : '?'} / ${medicineId.ok ? medicineId.value : '?'}`;
-
-    if (!facilityId.ok) addIssue(issues, row, 'Missing or invalid facility id.');
-    else if (Array.isArray(facilities) && !facilityIds.has(facilityId.value)) {
-      addIssue(issues, row, 'Unknown facility id.');
-    }
-    if (!medicineId.ok) addIssue(issues, row, 'Missing or invalid medicine id.');
-    else if (Array.isArray(medicines) && !medicineIds.has(medicineId.value)) {
-      addIssue(issues, row, 'Unknown medicine id.');
-    }
-
-    if (facilityId.ok && medicineId.ok) {
-      const pair = `${facilityId.value}|${medicineId.value}`;
-      if (seenPairs.has(pair)) addIssue(issues, row, 'Duplicate facility × medicine record.');
-      seenPairs.add(pair);
-    }
-
-    const stockQty = validateBoundedNumber(record.stock, {
-      label: 'Stock',
-      min: 0,
-      max: INPUT_BOUNDS.maxStockQuantity
-    });
-    if (!stockQty.ok) {
-      addIssue(
-        issues,
-        row,
-        typeof record.stock === 'number' && record.stock < 0
-          ? `Negative stock (${record.stock}) — treated as 0.`
-          : stockQty.error
-      );
-    }
+    const row = validateRecordRefs(
+      record,
+      { facilities, medicines, facilityIds, medicineIds, seenPairs },
+      issues
+    );
+    const stockQty = validateStockQuantity(record, row, issues);
 
     validateHistory(record.history, row, issues);
     const batchTotal = validateBatches(record.batches, row, seenBatches, issues);

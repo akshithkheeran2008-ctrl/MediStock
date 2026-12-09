@@ -25,7 +25,7 @@ const PERMISSIONS = {
   viewer: new Set(['read'])
 };
 
-function sendJson(res, status, body) {
+function sendJson(res, status, body, corsOrigin = '') {
   const payload = JSON.stringify(body);
   res.writeHead(status, {
     'content-type': 'application/json; charset=utf-8',
@@ -34,7 +34,15 @@ function sendJson(res, status, body) {
     'x-frame-options': 'DENY',
     'referrer-policy': 'no-referrer',
     'content-security-policy': "default-src 'none'; frame-ancestors 'none'",
-    'cache-control': 'no-store'
+    'cache-control': 'no-store',
+    ...(corsOrigin
+      ? {
+          'access-control-allow-origin': corsOrigin,
+          'access-control-allow-methods': 'GET, POST, OPTIONS',
+          'access-control-allow-headers': 'content-type, authorization',
+          vary: 'Origin'
+        }
+      : {})
   });
   res.end(payload);
 }
@@ -84,10 +92,21 @@ function validateLoginBody(body) {
   return { username, password };
 }
 
-export function createBackendServer({ db, sessionSecret }) {
+function corsOriginFor(req, corsOrigins) {
+  const origin = req.headers.origin ?? '';
+  return corsOrigins.includes(origin) ? origin : '';
+}
+
+function handlePreflight(req, res, corsOrigin) {
+  if (req.method !== 'OPTIONS') return false;
+  sendJson(res, corsOrigin ? 204 : 403, {}, corsOrigin);
+  return true;
+}
+
+export function createBackendServer({ db, sessionSecret, corsOrigins = [] }) {
   const loginAttempts = new Map();
 
-  async function handleLogin(req, res) {
+  async function handleLogin(req, res, corsOrigin) {
     const ip = req.socket.remoteAddress ?? 'unknown';
     const now = Date.now();
     // Prune expired entries so the map cannot grow without bound.
@@ -113,17 +132,17 @@ export function createBackendServer({ db, sessionSecret }) {
     sendJson(res, 200, {
       token: createSessionToken(user, sessionSecret),
       user: { username: user.username, role: user.role }
-    });
+    }, corsOrigin);
   }
 
-  function handleGet(res, path, url, user) {
+  function handleGet(res, path, url, user, corsOrigin) {
     authorize(user, 'read');
-    if (path === '/api/inventory') sendJson(res, 200, { inventory: getInventory(db) });
-    else if (path === '/api/transfers') sendJson(res, 200, { transfers: listTransfers(db) });
-    else sendJson(res, 200, { audit: listAudit(db, Number(url.searchParams.get('limit'))) });
+    if (path === '/api/inventory') sendJson(res, 200, { inventory: getInventory(db) }, corsOrigin);
+    else if (path === '/api/transfers') sendJson(res, 200, { transfers: listTransfers(db) }, corsOrigin);
+    else sendJson(res, 200, { audit: listAudit(db, Number(url.searchParams.get('limit'))) }, corsOrigin);
   }
 
-  async function handleTransfer(req, res, transferMatch, user) {
+  async function handleTransfer(req, res, transferMatch, user, corsOrigin) {
     const [, rawId, action] = transferMatch;
     const id = decodeURIComponent(rawId);
     if (!TRANSFER_ID.test(id)) throw new BackendError(400, 'Invalid transfer id');
@@ -131,18 +150,21 @@ export function createBackendServer({ db, sessionSecret }) {
     await readJsonBody(req);
     const result =
       action === 'approve' ? approveTransfer(db, id, user.sub) : denyTransfer(db, id, user.sub);
-    sendJson(res, 200, result);
+    sendJson(res, 200, result, corsOrigin);
   }
 
   async function route(req, res) {
     const url = new URL(req.url ?? '/', 'http://localhost');
     const path = url.pathname;
+    const corsOrigin = corsOriginFor(req, corsOrigins);
+    res.corsOrigin = corsOrigin;
+    if (handlePreflight(req, res, corsOrigin)) return;
     if (req.method === 'GET' && path === '/api/health') {
-      sendJson(res, 200, { ok: true, service: 'medistock-backend', data: 'simulated-demo' });
+      sendJson(res, 200, { ok: true, service: 'medistock-backend', data: 'simulated-demo' }, corsOrigin);
       return;
     }
     if (req.method === 'POST' && path === '/api/auth/login') {
-      await handleLogin(req, res);
+      await handleLogin(req, res, corsOrigin);
       return;
     }
     const transferMatch = /^\/api\/transfers\/([^/]+)\/(approve|deny)$/.exec(path);
@@ -151,8 +173,8 @@ export function createBackendServer({ db, sessionSecret }) {
     if (!isGet && !(req.method === 'POST' && transferMatch))
       throw new BackendError(404, 'Not found');
     const user = authenticate(req, sessionSecret);
-    if (isGet) handleGet(res, path, url, user);
-    else await handleTransfer(req, res, transferMatch, user);
+    if (isGet) handleGet(res, path, url, user, corsOrigin);
+    else await handleTransfer(req, res, transferMatch, user, corsOrigin);
   }
 
   return createServer((req, res) => {
@@ -160,7 +182,7 @@ export function createBackendServer({ db, sessionSecret }) {
       const status = error instanceof BackendError ? error.status : 500;
       const message = error instanceof BackendError ? error.message : 'Internal server error';
       if (status === 500) process.stderr.write(`backend error: ${error?.stack ?? error}\n`);
-      if (!res.headersSent) sendJson(res, status, { error: message });
+      if (!res.headersSent) sendJson(res, status, { error: message }, res.corsOrigin ?? '');
     });
   });
 }
@@ -173,7 +195,7 @@ export function startBackend(env = process.env) {
     );
   }
   const db = openDatabase(config.dbPath, config.seedPasswords);
-  const server = createBackendServer({ db, sessionSecret: config.sessionSecret });
+  const server = createBackendServer({ db, sessionSecret: config.sessionSecret, corsOrigins: config.corsOrigins });
   server.listen(config.port, () => {
     process.stdout.write(`MediStock backend listening on http://127.0.0.1:${config.port}\n`);
   });

@@ -87,7 +87,15 @@ describe('backend auth and RBAC', () => {
 
   it('env validation requires SESSION_SECRET in production', () => {
     expect(() => validateBackendEnv({ NODE_ENV: 'production' })).toThrow(/SESSION_SECRET/);
-    expect(validateBackendEnv({ SESSION_SECRET: SECRET }).usingDevSecret).toBe(false);
+    expect(
+      validateBackendEnv({
+        SESSION_SECRET: SECRET,
+        ADMIN_PASSWORD: 'strong-admin-pass',
+        OPERATOR_PASSWORD: 'strong-operator-pass',
+        VIEWER_PASSWORD: 'strong-viewer-pass'
+      }).usingDevSecret
+    ).toBe(false);
+    expect(() => validateBackendEnv({})).toThrow(/SESSION_SECRET/);
   });
 });
 

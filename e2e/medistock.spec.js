@@ -3,6 +3,7 @@ import { test, expect } from '@playwright/test';
 async function enterApp(page, hash = '#/dashboard') {
   await page.goto(`/${hash}`);
   const skip = page.getByRole('button', { name: /skip boot sequence/i });
+  await skip.waitFor({ state: 'visible', timeout: 5000 }).catch(() => {});
   if (await skip.isVisible().catch(() => false)) {
     await skip.click();
   }
@@ -21,9 +22,9 @@ test.describe('MediStock real-browser flows (simulated data)', () => {
     page
   }) => {
     await enterApp(page, '#/redistribution');
-    await expect(page.getByText('Transfer Proposals')).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Transfer Proposals' })).toBeVisible();
     const card = page
-      .locator('div', { hasText: 'TRF-004' })
+      .locator('div.rounded-lg', { hasText: 'TRF-004' })
       .filter({ hasText: 'Medicine X' })
       .last();
     await card.getByRole('button', { name: /^Approve$/ }).click();
@@ -36,7 +37,7 @@ test.describe('MediStock real-browser flows (simulated data)', () => {
   test('denying a transfer records DENIED without executing', async ({ page }) => {
     await enterApp(page, '#/redistribution');
     const card = page
-      .locator('div', { hasText: 'TRF-004' })
+      .locator('div.rounded-lg', { hasText: 'TRF-004' })
       .filter({ hasText: 'Medicine X' })
       .last();
     await card.getByRole('button', { name: /^Deny$/ }).click();
