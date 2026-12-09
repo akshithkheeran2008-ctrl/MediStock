@@ -10,18 +10,18 @@ reference code or visual design was copied.
 
 ## Feature comparison
 
-| Capability            | MedPulse Grid                                      | MediStock                                                            |
-| --------------------- | -------------------------------------------------- | -------------------------------------------------------------------- |
-| Stockout prediction   | Deterministic cover, dates, demand scenarios       | Deterministic cover, dates, trend, risk bands                        |
-| Expiry intelligence   | FEFO assessments and actions                       | Batch risk, wastage value, FEFO/redistribution actions               |
-| Redistribution        | FEFO donor matching, reserve, idempotent execution | FEFO/nearest donor matching, distance, travel estimate, approve/deny |
-| Procurement           | Safety stock, lead time, inbound transfers         | Lead time + buffer, arrival-vs-stockout warning                      |
-| Explainability        | Structured decision briefings                      | Decision cards with why, affected facilities, and action             |
-| Audit                 | Audit entries in simulation state                  | SHA-256 hash-chained, verifiable audit trail with CSV export         |
-| Comparison            | Facility/medicine matrix views                     | Facility, medicine, and transfer-impact comparison                   |
-| Mobile/PWA            | Responsive web workspace                           | Installable PWA, bottom navigation, offline shell, install flow      |
-| Scenario controls     | Demand, delay, expiry-wave presets                 | Not implemented; fixed reproducible simulated snapshot               |
-| Network visualization | Canvas supply-network view                         | Not implemented; tables, cards, and comparison views instead         |
+| Capability            | MedPulse Grid                                      | MediStock                                                                                                                    |
+| --------------------- | -------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- |
+| Stockout prediction   | Deterministic cover, dates, demand scenarios       | Deterministic cover, dates, trend, risk bands                                                                                |
+| Expiry intelligence   | FEFO assessments and actions                       | Batch risk, wastage value, FEFO/redistribution actions                                                                       |
+| Redistribution        | FEFO donor matching, reserve, idempotent execution | FEFO/nearest donor matching, atomic idempotent execution in demo state and backend DB, approve/deny                          |
+| Procurement           | Safety stock, lead time, inbound transfers         | Lead time + buffer, arrival-vs-stockout warning                                                                              |
+| Explainability        | Structured decision briefings                      | Decision cards with why, affected facilities, and action                                                                     |
+| Audit                 | Audit entries in simulation state                  | SHA-256 hash-chained, verifiable audit trail with CSV export                                                                 |
+| Comparison            | Facility/medicine matrix views                     | Facility, medicine, and transfer-impact comparison                                                                           |
+| Mobile/PWA            | Responsive web workspace                           | Installable PWA, bottom navigation, offline shell, install flow                                                              |
+| Scenario controls     | Demand, delay, expiry-wave presets                 | Implemented: deterministic simulation page (demand, delay, expiry wave, stockout, emergency, redistribution) on a deep clone |
+| Network visualization | Canvas supply-network view                         | Implemented: accessible SVG network page with keyboard facility selection and mobile list fallback                           |
 
 ## Technical comparison
 
@@ -35,8 +35,8 @@ reference code or visual design was copied.
 | Accessibility      | Landmarks, skip link, modal focus handling, live announcements            | Landmarks, skip link, modal focus trap/restore, live toast announcements, axe tests                                       |
 | Testing            | 5 Vitest cases plus an in-app verification suite                          | Unit, integration, security, edge-case, mobile, compare, accessibility, and scaling tests plus headless engine checks     |
 | Security headers   | CSP in `index.html`                                                       | CSP in `index.html`, Vercel, and Netlify; additional browser security headers                                             |
-| Dependencies       | Includes unused-looking Express, GenAI, and dotenv packages               | Small runtime dependency set; no backend or AI SDK added                                                                  |
-| CI/coverage        | No workflow or coverage gate found                                        | Coverage ratchet and bundle budget; no GitHub workflow in the repository                                                  |
+| Dependencies       | Includes unused-looking Express, GenAI, and dotenv packages               | Small runtime dependency set; backend uses only Node built-ins (http/sqlite/crypto), no AI SDK                            |
+| CI/coverage        | No workflow or coverage gate found                                        | Coverage ratchet, bundle budget, and `.github/workflows/ci.yml` in the package (see CI note below)                        |
 
 ## Implemented in MediStock
 
@@ -97,28 +97,40 @@ reference code or visual design was copied.
    - Added `npm run verify` for engine checks, tests, lint, typechecking,
      production build, and bundle budget.
 
-## Recommendations, not implemented
+## Implemented after the initial comparison (2026-12-09 final upgrade)
+
+- **Approved-transfer inventory execution:** implemented. Approval validates
+  and atomically moves donor/receiver stock with FEFO batch allocation,
+  duplicate execution is blocked, and dependent intelligence recalculates.
+- **Scenario simulation:** implemented at `#/simulation` on a deep clone;
+  the original simulated dataset is never mutated.
+- **Network visualization:** implemented at `#/network` as accessible SVG
+  (not canvas) with text status, keyboard selection, and mobile fallback.
+- **Backend, authentication, RBAC, and persistence:** implemented locally in
+  `backend/` using only Node built-ins: scrypt-hashed seeded demo users,
+  HMAC session tokens, server-side RBAC (admin/operator/viewer), SQLite
+  persistence for inventory/batches/transfers/audit, atomic transfer
+  approval/denial, input validation, and env validation. It is **not
+  deployed** and the public frontend demo remains simulated and unchanged.
+- **Real-browser end-to-end tests:** Playwright specs exist in `e2e/` and CI
+  installs Chromium to run them. Local execution in the development VM has
+  not succeeded because no browser binary is available there; no local E2E
+  pass is claimed.
+- **GitHub Actions workflow:** `.github/workflows/ci.yml` exists in the
+  project package. The GitHub integration used for API pushes cannot write
+  workflow files (403), so the owner must add that one file through the
+  GitHub web UI or a normal git push before Actions will run it.
+
+## Remaining recommendations
 
 - **Full TypeScript migration:** possible, but not necessary for the current
   safety gain. The strict JSDoc domain gate catches contract errors without
   renaming the whole application or introducing migration risk.
-- **Backend, authentication, RBAC, and persistence:** required before real
-  inventory use. They were not simulated or claimed in this frontend demo.
-- **Approved-transfer inventory execution:** MediStock records approval and
-  audit history but does not mutate the seeded inventory or automatically
-  reduce procurement by inbound transfers. A future state machine should make
-  execution idempotent and recompute dependent views consistently.
-- **Scenario simulation and policy editing:** useful product features, but
-  outside this engineering-quality pass and would change the fixed,
-  reproducible demo snapshot.
-- **Canvas network visualization:** not adopted. MediStock's comparison,
-  tables, and mobile workflows already expose the same operational data with
-  stronger text accessibility.
-- **Real-browser end-to-end tests:** still recommended when a supported
-  browser test environment is available. Existing jsdom, axe, build, and live
-  deployment checks do not fully replace that coverage.
-- **GitHub Actions workflow:** recommended, but workflow files need to be added
-  through an authorized route that can write `.github/workflows`.
+- **Production deployment hardening:** managed identity provider, hosted
+  database with backups, rate limiting at the edge, observability,
+  penetration testing, and clinical/regulatory review before any real
+  inventory use. The local backend is a real implementation, not a
+  production deployment.
 
 ## Verification commands
 

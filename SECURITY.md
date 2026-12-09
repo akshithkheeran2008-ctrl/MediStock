@@ -1,7 +1,8 @@
 # MediStock — Security Notes
 
 > Read this before treating MediStock as a production system. It is a
-> **demonstration** that runs entirely in the browser on simulated data. It
+> **demonstration** whose public frontend runs in the browser on simulated
+> data, with a real but **undeployed** local backend in `backend/`. It
 > has real, verifiable protections for a demo — and clearly documented limits.
 
 ## What is protected
@@ -29,9 +30,10 @@
   Netlify configuration ship a restrictive Content Security Policy. Deployment
   headers also deny framing, disable unused device permissions, and allow
   geolocation only for this origin so nearest-facility sorting can work.
-- **No secrets in the frontend.** The codebase contains no API keys, tokens,
-  passwords or credentials (verified by scan). There is no backend to hold
-  secrets for, and none are needed: the app uses no external API at all.
+- **No secrets in the frontend.** The frontend contains no API keys or
+  tokens. The local backend reads `SESSION_SECRET` and seed passwords from
+  the environment (documented demo defaults for local use only, stored only
+  as scrypt hashes in SQLite).
 - **Decision validation.** `decideProposal` accepts only `'approve'` /
   `'deny'`; any other value is ignored with no state change and no audit
   entry. A proposal can only be decided once (PENDING only).
@@ -48,16 +50,16 @@
 
 ## What does NOT exist (honest limits)
 
-- **No authentication.** There is no login, no session, no user identity.
-  The "District Pharmacist (Authorised)" label is a demo role, not an
-  authenticated principal. Anyone who opens the app can approve or deny
-  transfers.
-- **No role-based access control.** There is no backend to enforce roles.
-  Do not claim RBAC for this build.
-- **No rate limiting, no server-side validation.** There is no server.
-- **No persistence.** All state lives in memory; a refresh resets proposals
-  and the audit log to the seeded simulated data. Nothing is stored in
-  localStorage or sent anywhere.
+- **Frontend demo has no authentication.** Anyone who opens the public app
+  can approve or deny transfers in demo state. The local backend does have
+  login, signed sessions, and server-side RBAC (admin/operator/viewer),
+  but it is not deployed and the frontend does not call it.
+- **Backend is local only.** It has login rate limiting and server-side
+  validation, but no TLS, managed identity provider, hosted database,
+  backups, or penetration testing. Demo seed passwords must be replaced
+  via environment variables before any shared deployment.
+- **Frontend persistence:** demo state lives in memory; a refresh resets
+  it. Backend inventory/transfers/audit persist in local SQLite.
 - **No real data.** All facilities, medicines, stock, consumption and expiry
   figures are simulated. No patient data, no real inventory, no real money.
 
@@ -80,15 +82,16 @@
   bypass) affects only `vite 8.4.0-beta.1`; this project runs stable `8.4.1`
   and does not apply.
 
-Backend-ready contracts (env validation, RBAC permission matrix, repository
-interface) exist in `src/backend/contracts.js` with tests, and the design is
-documented in `docs/production-readiness.md`. They are deliberately **not
-wired into demo mode** and provide no authentication or authorization in
-this build.
+Backend-ready contracts exist in `src/backend/contracts.js`, and a real
+local backend implementation lives in `backend/` (auth, RBAC, SQLite
+persistence, atomic transfer execution, hash-chained audit). It is
+deliberately **not wired into the public demo** and is not deployed.
+See `docs/production-readiness.md`.
 
 ## If you deploy this beyond a demo
 
-Do not connect it to real inventory without adding, at minimum: a server
-with authenticated sessions, role-based authorization on every mutation,
-server-side validation of all inputs, persistent tamper-proof audit storage,
-and a real secret-management story. None of that is in this repository.
+Do not connect it to real inventory without, at minimum: deploying the
+backend behind TLS with a managed identity provider, hosted persistent
+storage with backups, real secret management, observability, and
+penetration/clinical review. The local backend is a starting point, not a
+production deployment.

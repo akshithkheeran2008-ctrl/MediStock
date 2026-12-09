@@ -54,10 +54,15 @@ for the owner to push once from their own machine.
    - YAML validated by parsing. `package-lock.json` is included in the ZIP
      so `npm ci` works.
 
-6. **Production readiness (design only)**
+6. **Backend (implemented locally, not deployed)**
+   - `backend/` (Node built-ins only): authenticated JSON API, scrypt
+     password hashing, HMAC session tokens, server-side RBAC
+     (admin/operator/viewer), persistent SQLite inventory/batches/
+     transfers/audit, atomic FEFO transfer approval with duplicate
+     blocking, input validation, env validation. Seeded from the simulated
+     dataset; frontend demo unchanged. See `docs/production-readiness.md`.
    - `docs/production-readiness.md` + tested `src/backend/contracts.js`
-     (env validation, RBAC permission matrix, repository/transaction
-     interface). Not wired into demo mode; no auth/backend is claimed.
+     remain as the design contract.
 
 ## Verification results (exact, measured locally)
 
@@ -90,9 +95,14 @@ locally and no pass is claimed.** CI installs Chromium and runs the specs.
 - Lint warnings: 25 (0 errors) — long page components and complexity in
   validation/transaction/simulation functions, consistent with existing
   page warnings.
-- No backend, authentication, enforced RBAC, persistence, rate limiting or
-  server-side validation exists; production items are design contracts only.
-- Audit chain is tamper-evident, not tamper-proof; state resets on refresh.
+- Backend exists locally but is not deployed; no managed identity
+  provider, hosted database/backups, TLS, or penetration testing yet.
+  Demo seed passwords must be replaced via env vars for shared use.
+- Frontend audit chain is tamper-evident, not tamper-proof; demo state
+  resets on refresh. Backend audit events persist in SQLite.
+- `.github/workflows/ci.yml` exists in the package but is not yet in the
+  GitHub repository tree: the API integration cannot write workflow
+  files, so the owner must add it via the web UI or a normal git push.
 - `glob@11.1.0` build-time advisories remain (see SECURITY.md).
 - Real-phone PWA test still not done; icons are included in the ZIP.
 - No evaluator score is promised or fabricated.

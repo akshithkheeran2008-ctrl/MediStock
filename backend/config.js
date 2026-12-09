@@ -1,0 +1,43 @@
+/**
+ * Backend environment validation. Secrets are checked for presence/length
+ * only and are never logged or returned to clients.
+ */
+const DEV_SECRET = 'medistock-dev-only-secret-change-me-please';
+
+function collectEnvErrors(env, port, sessionSecret, dbPath) {
+  const errors = [];
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    errors.push('PORT must be an integer between 1 and 65535');
+  }
+  if (sessionSecret.length > 0 && sessionSecret.length < 32) {
+    errors.push('SESSION_SECRET must be at least 32 characters when set');
+  }
+  if (env.NODE_ENV === 'production' && sessionSecret.length === 0) {
+    errors.push('SESSION_SECRET is required in production');
+  }
+  if (dbPath.trim() === '') errors.push('DB_PATH must be a non-empty path');
+  return errors;
+}
+
+export function validateBackendEnv(env = process.env) {
+  const isProduction = env.NODE_ENV === 'production';
+  const port = env.PORT === undefined ? 8787 : Number(env.PORT);
+  const sessionSecret = env.SESSION_SECRET ?? '';
+  const dbPath = env.DB_PATH ?? 'backend/medistock.sqlite';
+  const errors = collectEnvErrors(env, port, sessionSecret, dbPath);
+  if (errors.length > 0) {
+    throw new Error(`Invalid backend environment: ${errors.join('; ')}`);
+  }
+  return {
+    port,
+    dbPath,
+    isProduction,
+    sessionSecret: sessionSecret || DEV_SECRET,
+    usingDevSecret: !sessionSecret,
+    seedPasswords: {
+      admin: env.ADMIN_PASSWORD ?? 'admin-demo-password',
+      operator: env.OPERATOR_PASSWORD ?? 'operator-demo-password',
+      viewer: env.VIEWER_PASSWORD ?? 'viewer-demo-password'
+    }
+  };
+}

@@ -65,6 +65,8 @@ npm run check        # headless engine verification (no browser needed)
 npm run verify       # checks + tests + lint + strict domain types + build + bundle budget
 npm run test:coverage # tests with the measured coverage ratchet
 npm run benchmark    # deterministic engine timing diagnostic
+npm run backend      # local backend API on http://127.0.0.1:8787
+npm run test:backend # backend auth/RBAC/persistence tests
 ```
 
 State lives in memory: proposals start PENDING. Approving a proposal executes
@@ -80,12 +82,21 @@ stockout dates are reproducible.
 npm run test:e2e     # Playwright real-browser tests (install Chromium first)
 ```
 
-GitHub Actions CI (`.github/workflows/ci.yml`) runs lint, type checking,
-engine checks, unit/integration tests with the coverage gate, production
-build, bundle budget, and Playwright Chromium E2E. Production backend design
-(authentication, RBAC, persistence, transaction-safe updates) is documented
-separately in [docs/production-readiness.md](docs/production-readiness.md) and
-is **not** implemented in this demo.
+GitHub Actions CI (`.github/workflows/ci.yml`, included in this package;
+the owner must add that one file via the GitHub web UI or a normal git push
+because the API integration cannot write workflow files) runs lint, type
+checking, engine checks, unit/integration tests with the coverage gate,
+production build, bundle budget, and Playwright Chromium E2E.
+
+A real backend is implemented locally in `backend/` (Node built-ins only):
+`npm run backend` starts an authenticated, RBAC-enforced JSON API with
+persistent SQLite storage seeded from the simulated dataset. Demo logins
+are `admin` / `operator` / `viewer` with passwords
+`admin-demo-password` / `operator-demo-password` / `viewer-demo-password`
+(override via `ADMIN_PASSWORD` / `OPERATOR_PASSWORD` / `VIEWER_PASSWORD`;
+stored only as scrypt hashes). The backend is **not deployed** and the
+public frontend demo remains simulated and unchanged. See
+[docs/production-readiness.md](docs/production-readiness.md).
 
 The domain layer uses strict JSDoc contracts checked by TypeScript, centralized
 policy/input bounds, structured boundary validation, and indexed engine

@@ -31,3 +31,7 @@ lighthouse-reports/
 *.njsproj
 *.sln
 *.sw?
+
+# Backend local database
+backend/*.sqlite
+backend/*.sqlite-*

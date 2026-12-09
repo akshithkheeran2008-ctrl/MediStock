@@ -49,7 +49,9 @@
     "typecheck:domain": "tsc -p tsconfig.domain.json",
     "verify": "npm run check && npm test && npm run lint && npm run typecheck && npm run build && npm run check:budget",
     "benchmark": "node scripts/benchmark.mjs",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "backend": "node backend/server.js",
+    "test:backend": "vitest run tests/backend.test.js"
   },
   "type": "module",
   "version": "1.0.0"

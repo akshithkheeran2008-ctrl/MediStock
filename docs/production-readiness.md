@@ -1,61 +1,76 @@
-# MediStock Production Readiness — Design (Not Implemented Backend)
+# MediStock Production Readiness — Backend Implemented Locally, Not Deployed
 
-> **Honest status:** MediStock today is a browser-only demo on **simulated
-> data**. It has no backend, no authentication, no enforced RBAC, no
-> persistent storage and no real healthcare data. This document and
-> `src/backend/contracts.js` are a separated, tested design for a future
-> production service. Nothing here should be claimed as implemented
-> production security.
+> **Honest status:** The public MediStock frontend remains a browser demo on
+> **simulated data**. A real backend now exists in `backend/` and runs
+> locally with authentication, RBAC, and persistent SQLite storage, seeded
+> from the same simulated dataset. It is **not deployed**, holds no real
+> healthcare data, and must not be treated as a production pharmacy control
+> without the hardening listed below.
 
-## Demo mode vs production design
+## What is implemented (`backend/`, Node built-ins only)
 
-| Area               | Demo today (implemented)                                                                    | Production design (not implemented)                                        |
-| ------------------ | ------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| Data               | Deterministic simulated inventory in the browser                                            | PostgreSQL facility/medicine/batch/stock tables                            |
-| Authentication     | None; demo role label only                                                                  | OIDC/JWT verified server-side on every request                             |
-| Authorization      | None enforced                                                                               | RBAC permission matrix in `src/backend/contracts.js`, enforced server-side |
-| Transfer execution | Pure atomic transaction engine on a cloned in-memory inventory; duplicate execution blocked | Serializable DB transaction, row locks, idempotency key per proposal       |
-| Validation         | Structured client validators + dataset validation                                           | Same bounds re-validated server-side; client validation is never trusted   |
-| Audit              | SHA-256 hash-chained in-memory log, tamper-evident only                                     | Append-only audit table committed in the same DB transaction               |
-| Persistence        | Refresh resets to seeded simulated data                                                     | Durable inventory, proposal and audit persistence with backups             |
-| Secrets            | None in frontend                                                                            | Server-only secrets via environment/secret manager, validated at boot      |
+- **Server:** `node:http` JSON API, no framework dependency.
+  `npm run backend` (default port 8787).
+- **Authentication:** `POST /api/auth/login`. Seeded demo users `admin`,
+  `operator`, and `viewer` are created on first boot; passwords come from
+  `ADMIN_PASSWORD` / `OPERATOR_PASSWORD` / `VIEWER_PASSWORD` env vars or
+  documented demo defaults, and are stored only as scrypt hashes with
+  per-user salts. Sessions are HMAC-SHA256 signed tokens with 1-hour expiry;
+  signature and password comparisons are constant-time.
+- **RBAC (enforced server-side):** admin and operator may read and
+  approve/deny transfers; viewer is read-only. Unauthenticated requests get
+  401, forbidden mutations get 403.
+- **Persistent database:** SQLite (`node:sqlite`) at `DB_PATH`
+  (default `backend/medistock.sqlite`, gitignored). Tables: `users`,
+  `stock`, `batches`, `transfers`, `audit_events`, `meta`. Seeded once from
+  the deterministic simulated dataset (81 stock rows, 23 transfer
+  proposals); data survives restart, proven by tests that close and reopen
+  the database.
+- **APIs:** `GET /api/health`, `POST /api/auth/login`,
+  `GET /api/inventory`, `GET /api/transfers`,
+  `POST /api/transfers/:id/approve`, `POST /api/transfers/:id/deny`,
+  `GET /api/audit`.
+- **Atomic transfer execution:** approval runs in a SQLite
+  `BEGIN IMMEDIATE` transaction: proposal status, donor stock, and batch
+  totals are re-validated server-side; FEFO batch allocation preserves
+  expiry with unique receiver batch ids; duplicate execution returns 409;
+  negative inventory is prevented by validation and DB check constraints;
+  the hash-chained audit event is committed in the same transaction.
+- **Validation and hardening:** JSON body size limit (16 KB), transfer-id
+  and login input validation, generic login errors, login rate limiting,
+  security headers, and env validation (`PORT`, `DB_PATH`,
+  `SESSION_SECRET` required ≥32 chars in production; a clearly warned
+  development fallback is used only outside production).
 
-## Backend-ready contracts
+## Demo mode vs backend
 
-`src/backend/contracts.js` contains, with unit tests:
+| Area               | Public frontend demo                         | Local backend (`backend/`)                  |
+| ------------------ | -------------------------------------------- | ------------------------------------------- |
+| Data               | Deterministic simulated inventory in browser | Same simulated seed, persisted in SQLite    |
+| Authentication     | None                                         | Login with hashed passwords + signed tokens |
+| Authorization      | None enforced                                | Server-side RBAC on every route             |
+| Transfer execution | Atomic engine on cloned in-memory state      | Atomic SQLite transaction + audit commit    |
+| Persistence        | Refresh resets                               | Survives restart                            |
+| Deployment         | Live on Vercel                               | **Not deployed**; local only                |
 
-- `ROLES` and `PERMISSIONS` — admin, pharmacist, facility_operator,
-  auditor and viewer permission matrix. Only admin/pharmacist may approve
-  or deny transfers in the design; auditor is read-only for inventory/audit.
-- `hasPermission(role, permission)` — pure contract helper. It is **not**
-  an authorization boundary in the demo.
-- `validateProductionEnv(env)` — requires `DATABASE_URL` (postgres),
-  `AUTH_ISSUER` (https), `AUTH_AUDIENCE`, and a `SESSION_SECRET` of at
-  least 32 characters; validates optional `PORT`. Secrets are checked for
-  presence/length only and never returned.
-- `InventoryRepository` JSDoc interface — `getStock`, `getProposal`,
-  `executeTransferAtomically` (with actor + idempotency key) and
-  `appendAuditEvent`. A real implementation must execute the transfer and
-  audit append in one transaction so stock, batches, proposal status and
-  audit can never diverge.
+The frontend is unchanged and does not call the backend; backward
+compatibility is preserved. `src/backend/contracts.js` remains the tested
+design contract (roles/permissions/env/repository interface).
 
-## Transaction-safe update design
+## Tests
 
-1. Authenticate the actor; authorize `transfer:approve`.
-2. Begin a serializable transaction; lock donor and receiver stock rows
-   and the proposal row.
-3. If the idempotency key/proposal was already executed, return the prior
-   result without moving stock again.
-4. Re-validate proposal status, quantity, donor stock and batch totals
-   server-side (FEFO allocation, expiry preserved, unique receiver batch
-   ids — same rules as `src/services/transactions.js`).
-5. Update donor/receiver stock and batches, mark the proposal APPROVED,
-   append the audit event, commit atomically. Any failure rolls back all
-   of it; negative inventory is also prevented by DB check constraints.
+`tests/backend.test.js` (run via `npm run test:backend`, also included in
+`npm test`): login success/failure, 401 unauthenticated, viewer 403,
+env-validation failure in production without `SESSION_SECRET`, atomic
+approve (TRF-004: Facility A Medicine X 5→26, Facility B 100→79, FEFO
+batch preserved), duplicate approve blocked with 409, deny, audit
+persistence, and persistence across database close/reopen.
 
 ## Remaining production work
 
-Real identity provider integration, database schema/migrations, API
-server, rate limiting, observability, backup/restore, penetration testing
-and clinical/regulatory review are all still required before any real
-inventory or patient-adjacent use. None of that is in this repository.
+Managed identity provider (OIDC), hosted database with backups and
+migrations, TLS termination, edge rate limiting, observability/alerting,
+secret management, penetration testing, data-protection review, and
+clinical/regulatory approval are all still required before any real
+inventory or patient-adjacent use. Demo seed passwords must be replaced via
+environment variables for any shared deployment.
