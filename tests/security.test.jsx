@@ -49,10 +49,7 @@ async function clickButton(btn) {
 
 async function setInputValue(input, value) {
   await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
-      'value'
-    ).set;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
     setter.call(input, value);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise((r) => setTimeout(r, 100));
@@ -413,10 +410,9 @@ describe('decideProposal audit entries', () => {
         probe.ui.auditLogs,
         `decision ${JSON.stringify(bad)} must not write an audit entry`
       ).toHaveLength(58);
-      expect(
-        probe.ui.toasts,
-        `decision ${JSON.stringify(bad)} must not show a toast`
-      ).toHaveLength(0);
+      expect(probe.ui.toasts, `decision ${JSON.stringify(bad)} must not show a toast`).toHaveLength(
+        0
+      );
     }
     act(() => root.unmount());
   });

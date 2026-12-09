@@ -5,11 +5,7 @@ import { createRoot } from 'react-dom/client';
 import { AppProvider } from '../src/context/AppContext.jsx';
 import Compare from '../src/pages/Compare.jsx';
 import { analyseAll } from '../src/services';
-import {
-  compareFacilities,
-  compareMedicine,
-  transferImpact
-} from '../src/services/compare.js';
+import { compareFacilities, compareMedicine, transferImpact } from '../src/services/compare.js';
 
 const analysis = analyseAll();
 
@@ -33,9 +29,7 @@ describe('compare service — facilities', () => {
 
   it('sorts the biggest cover gap first', () => {
     const comp = compareFacilities(analysis, 'FAC-A', 'FAC-B');
-    const gaps = comp.rows.map((r) =>
-      r.a && r.b ? Math.abs(r.a.days - r.b.days) : Infinity
-    );
+    const gaps = comp.rows.map((r) => (r.a && r.b ? Math.abs(r.a.days - r.b.days) : Infinity));
     const sorted = [...gaps].sort((a, b) => b - a);
     expect(gaps).toEqual(sorted);
   });

@@ -29,6 +29,7 @@
  * @property {string} type
  * @property {number} lat
  * @property {number} lng
+ * @property {string} [shortName] - optional spoken alias (chatbot matching)
  */
 
 /**
@@ -246,5 +247,87 @@
  * @property {ValidationIssue[]} validationIssues
  * @property {AnalysisKpis} kpis
  */
+
+/**
+ * Engine snapshot plus reference data consumed by the deterministic
+ * chatbot. Structurally a subset of AnalysisResult + facilities/medicines,
+ * so the supply context can be passed directly.
+ * @typedef {object} ChatData
+ * @property {StockoutRow[]} stockouts
+ * @property {ExpiryRow[]} expiry
+ * @property {ProposalRow[]} proposals
+ * @property {ProcurementRow[]} procurement
+ * @property {AnalysisKpis} kpis
+ * @property {Facility[]} facilities
+ * @property {Medicine[]} medicines
+ */
+
+/**
+ * Optional-backend wire contracts (backend/server.js + backend/db.js).
+ * The client is inert unless VITE_API_URL is configured; these describe
+ * exactly what the server sends, nothing more.
+ */
+
+/** @typedef {'admin' | 'operator' | 'viewer'} ApiRole */
+
+/**
+ * @typedef {object} ApiHealth
+ * @property {true} ok
+ * @property {string} service
+ * @property {string} data
+ */
+
+/**
+ * @typedef {object} ApiUser
+ * @property {string} username
+ * @property {ApiRole} role
+ */
+
+/**
+ * @typedef {object} ApiLoginResult
+ * @property {string} token
+ * @property {ApiUser} user
+ */
+
+/** @typedef {{ ok: true }} ApiLogoutResult */
+
+/**
+ * One persisted transfer row (GET /api/transfers). Decided rows carry the
+ * actor/timestamp; pending rows have nulls there.
+ * @typedef {object} ApiTransfer
+ * @property {string} id
+ * @property {string} medicineId
+ * @property {string} medicineName
+ * @property {string} fromFacilityId
+ * @property {string} toFacilityId
+ * @property {number} qty
+ * @property {RiskBand} urgency
+ * @property {number} distanceKm
+ * @property {string} sourceBatchId
+ * @property {string} reason
+ * @property {ProposalStatus} status
+ * @property {string | null} decidedBy
+ * @property {string | null} decidedAt
+ */
+
+/**
+ * One FEFO allocation as persisted by the backend (batchId, unlike the
+ * in-browser engine's source/receiver batch pair).
+ * @typedef {object} ApiTransferAllocation
+ * @property {string} batchId
+ * @property {number} qty
+ * @property {number} expiryDays
+ */
+
+/**
+ * @typedef {object} ApiTransferDecisionResult
+ * @property {string} id
+ * @property {'APPROVED' | 'DENIED'} status
+ * @property {ApiTransferAllocation[]} [allocations] - approvals only
+ * @property {string} auditHash
+ */
+
+/** @typedef {{ inventory: StockRecord[] }} ApiInventoryResult */
+/** @typedef {{ transfers: ApiTransfer[] }} ApiTransfersResult */
 
 export {};

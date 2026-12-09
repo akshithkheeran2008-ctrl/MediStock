@@ -8,6 +8,7 @@
  */
 import { analyseAll } from './index.js';
 import { cloneInventory, executeTransfers } from './transactions.js';
+import { pendingProposals } from './redistribution.js';
 
 /**
  * @typedef {object} ScenarioOptions
@@ -43,7 +44,7 @@ export function summarizeAnalysis(analysis) {
     predictedStockouts: analysis.kpis.predictedStockouts,
     expiringBatches: analysis.kpis.expiringSoon,
     wastageValue: analysis.kpis.wastageValue,
-    transferRequirements: analysis.proposals.filter((p) => p.status === 'PENDING').length,
+    transferRequirements: pendingProposals(analysis.proposals).length,
     procurementRecommendations: analysis.kpis.procurementNeeded,
     procurementCost: analysis.kpis.totalProcurementCost
   };
@@ -160,10 +161,7 @@ export function runScenario(stock, options = {}) {
   let failedTransfers = [];
   if (options.applyRedistribution) {
     const intermediate = analyseAll(finalStock, { leadTimeDeltaDays });
-    const executed = executeTransfers(
-      finalStock,
-      intermediate.proposals.filter((p) => p.status === 'PENDING')
-    );
+    const executed = executeTransfers(finalStock, pendingProposals(intermediate.proposals));
     finalStock = executed.stock;
     appliedTransfers = executed.applied;
     failedTransfers = executed.failed;

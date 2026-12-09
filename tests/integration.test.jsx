@@ -43,9 +43,7 @@ async function clickButton(btn) {
 
 /** Clicks a sidebar nav item by its label and waits for the page heading. */
 async function goTo(el, label, heading) {
-  const btn = [...el.querySelectorAll('aside button')].find((b) =>
-    b.textContent.includes(label)
-  );
+  const btn = [...el.querySelectorAll('aside button')].find((b) => b.textContent.includes(label));
   expect(btn, `sidebar nav button "${label}" exists`).toBeTruthy();
   await clickButton(btn);
   expect(await waitFor(el, heading), `page "${heading}" renders after nav`).toBe(true);
@@ -91,10 +89,7 @@ async function searchAudit(el, term) {
   const input = el.querySelector('input[aria-label="Search action logs"]');
   expect(input, 'Audit Trail search input exists').toBeTruthy();
   await act(async () => {
-    const setter = Object.getOwnPropertyDescriptor(
-      window.HTMLInputElement.prototype,
-      'value'
-    ).set;
+    const setter = Object.getOwnPropertyDescriptor(window.HTMLInputElement.prototype, 'value').set;
     setter.call(input, term);
     input.dispatchEvent(new Event('input', { bubbles: true }));
     await new Promise((r) => setTimeout(r, 200));
@@ -159,9 +154,9 @@ describe('approve and deny flows', () => {
     expect(card.textContent).toContain('APPROVED');
     expect(card.textContent).not.toContain('PENDING');
     // The decision buttons are gone once the proposal is decided.
-    expect([...card.querySelectorAll('button')].some((b) => b.textContent.includes('Approve'))).toBe(
-      false
-    );
+    expect(
+      [...card.querySelectorAll('button')].some((b) => b.textContent.includes('Approve'))
+    ).toBe(false);
 
     // Audit log gains exactly one entry.
     await goTo(el, 'Audit Trail', 'Immutable Medicine Audit Trail');
@@ -206,9 +201,15 @@ describe('pagination', () => {
     await goTo(el, 'Stockout Intelligence', 'Which Medicines Run Out');
 
     const nextBtn = el.querySelector('button[aria-label="Next page"]');
-    expect(nextBtn, 'pagination control "Next page" is missing — pagination not implemented').toBeTruthy();
+    expect(
+      nextBtn,
+      'pagination control "Next page" is missing — pagination not implemented'
+    ).toBeTruthy();
     const prevBtn = el.querySelector('button[aria-label="Previous page"]');
-    expect(prevBtn, 'pagination control "Previous page" is missing — pagination not implemented').toBeTruthy();
+    expect(
+      prevBtn,
+      'pagination control "Previous page" is missing — pagination not implemented'
+    ).toBeTruthy();
     expect(el.textContent).toContain('Page 1 of 9');
     const rows = el.querySelectorAll('table tbody tr');
     expect(rows.length).toBe(10);
@@ -221,7 +222,10 @@ describe('pagination', () => {
     await goTo(el, 'Stockout Intelligence', 'Which Medicines Run Out');
 
     const nextBtn = el.querySelector('button[aria-label="Next page"]');
-    expect(nextBtn, 'pagination control "Next page" is missing — pagination not implemented').toBeTruthy();
+    expect(
+      nextBtn,
+      'pagination control "Next page" is missing — pagination not implemented'
+    ).toBeTruthy();
     const firstRowPage1 = el.querySelector('table tbody tr').textContent;
     await clickButton(nextBtn);
     expect(await waitFor(el, 'Page 2 of 9')).toBe(true);
@@ -237,7 +241,10 @@ describe('pagination', () => {
     await goTo(el, 'Stockout Intelligence', 'Which Medicines Run Out');
 
     const nextBtn = el.querySelector('button[aria-label="Next page"]');
-    expect(nextBtn, 'pagination control "Next page" is missing — pagination not implemented').toBeTruthy();
+    expect(
+      nextBtn,
+      'pagination control "Next page" is missing — pagination not implemented'
+    ).toBeTruthy();
     await clickButton(nextBtn);
     expect(await waitFor(el, 'Page 2 of 9')).toBe(true);
 
@@ -273,7 +280,10 @@ describe('pagination', () => {
     await goTo(el, 'Audit Trail', 'Immutable Medicine Audit Trail');
 
     const nextBtn = el.querySelector('button[aria-label="Next page"]');
-    expect(nextBtn, 'pagination control "Next page" is missing — pagination not implemented').toBeTruthy();
+    expect(
+      nextBtn,
+      'pagination control "Next page" is missing — pagination not implemented'
+    ).toBeTruthy();
     expect(el.textContent).toContain('Page 1 of 6');
     const rows = el.querySelectorAll('table tbody tr');
     expect(rows.length).toBe(10);
