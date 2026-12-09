@@ -18,6 +18,8 @@ const Procurement = lazy(() => import('./pages/Procurement.jsx'));
 const Decisions = lazy(() => import('./pages/Decisions.jsx'));
 const AuditTrail = lazy(() => import('./pages/AuditTrail.jsx'));
 const HowItWorks = lazy(() => import('./pages/HowItWorks.jsx'));
+const Simulation = lazy(() => import('./pages/Simulation.jsx'));
+const Network = lazy(() => import('./pages/Network.jsx'));
 
 const PAGES = {
   dashboard: Dashboard,
@@ -28,6 +30,8 @@ const PAGES = {
   procurement: Procurement,
   decisions: Decisions,
   audit: AuditTrail,
+  simulation: Simulation,
+  network: Network,
   how: HowItWorks
 };
 

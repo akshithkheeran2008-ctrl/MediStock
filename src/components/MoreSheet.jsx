@@ -4,6 +4,7 @@ import {
   BrainCircuit,
   ShieldCheck,
   GitCompareArrows,
+  ArrowLeftRight,
   Lightbulb,
   Download,
   Share,
@@ -111,6 +112,18 @@ export default function MoreSheet({ open, onClose }) {
             label="Compare"
             sub="Facilities, medicines and transfers side by side"
             onClick={() => go('compare')}
+          />
+          <SheetRow
+            icon={BrainCircuit}
+            label="Scenario Simulation"
+            sub="What-if scenarios"
+            onClick={() => go('simulation')}
+          />
+          <SheetRow
+            icon={ArrowLeftRight}
+            label="Supply Network"
+            sub="Facilities and routes"
+            onClick={() => go('network')}
           />
           <SheetRow
             icon={ShieldCheck}

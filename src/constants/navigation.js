@@ -20,6 +20,8 @@ export const NAV_ITEMS = [
   { id: 'compare', label: 'Compare', icon: 'GitCompareArrows', badge: null },
   { id: 'procurement', label: 'Procurement Planning', icon: 'ShoppingCart', badge: null },
   { id: 'decisions', label: 'AI Decision Intelligence', icon: 'BrainCircuit', badge: null },
+  { id: 'simulation', label: 'Scenario Simulation', icon: 'BrainCircuit', badge: null },
+  { id: 'network', label: 'Supply Network', icon: 'ArrowLeftRight', badge: null },
   { id: 'audit', label: 'Audit Trail', icon: 'ShieldCheck', badge: null },
   // Hidden from the sidebar + tab bar (hideFromNav) but reachable from the
   // More sheet and by hash — the "How this solves the problem" mapping.
