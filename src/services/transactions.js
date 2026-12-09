@@ -39,6 +39,16 @@ export function proposalSignature(proposal) {
 }
 
 /**
+ * @param {import('./types.js').StockRecord[]} stock
+ * @param {string} facilityId
+ * @param {string} medicineId
+ * @returns {import('./types.js').StockRecord | undefined}
+ */
+function findRecord(stock, facilityId, medicineId) {
+  return stock.find((r) => r.facilityId === facilityId && r.medicineId === medicineId);
+}
+
+/**
  * @param {string} code
  * @param {string} error
  * @param {import('./types.js').StockRecord[]} stock
@@ -150,9 +160,8 @@ export function validateTransfer(stock, proposal, executedIds = []) {
   if (identityError) return identityError;
   const stateError = proposalStateError(proposal);
   if (stateError) return stateError;
-  /** @param {string} facilityId */
-  const find = (facilityId) =>
-    stock.find((r) => r.facilityId === facilityId && r.medicineId === proposal.medicineId);
+  const find = (/** @type {string} */ facilityId) =>
+    findRecord(stock, facilityId, proposal.medicineId);
   const donor = find(proposal.fromFacilityId);
   if (!donor) return bad('DONOR_NOT_FOUND', 'Donor record not found.');
   if (!find(proposal.toFacilityId)) return bad('RECEIVER_NOT_FOUND', 'Receiver record not found.');
@@ -239,12 +248,8 @@ export function executeTransfer({ stock, proposal, executedIds = [] }) {
   if (!validation.ok) return failure(validation.code, validation.error, stock);
 
   const next = cloneInventory(stock);
-  const donor = next.find(
-    (r) => r.facilityId === proposal.fromFacilityId && r.medicineId === proposal.medicineId
-  );
-  const receiver = next.find(
-    (r) => r.facilityId === proposal.toFacilityId && r.medicineId === proposal.medicineId
-  );
+  const donor = findRecord(next, proposal.fromFacilityId, proposal.medicineId);
+  const receiver = findRecord(next, proposal.toFacilityId, proposal.medicineId);
   if (!donor || !receiver) return failure('NOT_FOUND', 'Stock record disappeared.', stock);
 
   const { allocations, remaining } = allocateFefo(

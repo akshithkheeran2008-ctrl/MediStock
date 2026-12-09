@@ -56,14 +56,8 @@ export function verifyChain(log) {
         reason: `Entry ${e.id}: prevHash does not match the previous entry's hash.`
       };
     }
-    const recomputed = hashEntry(prev, {
-      id: e.id,
-      ts: e.ts,
-      actor: e.actor,
-      action: e.action,
-      target: e.target,
-      type: e.type
-    });
+    const { id, ts, actor, action, target, type } = e;
+    const recomputed = hashEntry(prev, { id, ts, actor, action, target, type });
     if (recomputed !== e.hash) {
       return {
         intact: false,
@@ -88,58 +82,59 @@ export function buildInitialLog({ stockouts, proposals, procurement }) {
   /** @type {import('./types.js').AuditEntry[]} */
   let log = [];
   let n = 0;
-  const nextId = () => `MS-${String(++n).padStart(4, '0')}`;
-  const nextTs = () => BASE_TS + (n - 1) * 60000;
+  /**
+   * @param {string} actor
+   * @param {string} action
+   * @param {string} target
+   * @param {string} type
+   */
+  const add = (actor, action, target, type) => {
+    n += 1;
+    log = appendEntry(log, {
+      id: `MS-${String(n).padStart(4, '0')}`,
+      ts: BASE_TS + (n - 1) * 60000,
+      actor,
+      action,
+      target,
+      type
+    });
+  };
 
-  log = appendEntry(log, {
-    id: nextId(),
-    ts: nextTs(),
-    actor: 'System',
-    action: 'Engine initialised — MediStock supply intelligence v1.0 (simulated data)',
-    target: 'All facilities',
-    type: 'system'
-  });
-  log = appendEntry(log, {
-    id: nextId(),
-    ts: nextTs(),
-    actor: 'System',
-    action: `Inventory snapshot loaded — ${new Set(stockouts.map((row) => row.facilityId)).size} facilities, ${new Set(stockouts.map((row) => row.medicineId)).size} medicines, ${stockouts.length} stock records`,
-    target: 'Inventory',
-    type: 'system'
-  });
-
+  add(
+    'System',
+    'Engine initialised — MediStock supply intelligence v1.0 (simulated data)',
+    'All facilities',
+    'system'
+  );
+  add(
+    'System',
+    `Inventory snapshot loaded — ${new Set(stockouts.map((row) => row.facilityId)).size} facilities, ${new Set(stockouts.map((row) => row.medicineId)).size} medicines, ${stockouts.length} stock records`,
+    'Inventory',
+    'system'
+  );
   for (const s of stockouts.filter((r) => r.band === 'CRITICAL')) {
-    log = appendEntry(log, {
-      id: nextId(),
-      ts: nextTs(),
-      actor: 'AI Engine',
-      action: `Predicted stockout: ${s.medicineName} at ${s.facilityName} in ${s.days.toFixed(1)} days (${s.band})`,
-      target: `${s.medicineName} @ ${s.facilityName}`,
-      type: 'agent'
-    });
+    add(
+      'AI Engine',
+      `Predicted stockout: ${s.medicineName} at ${s.facilityName} in ${s.days.toFixed(1)} days (${s.band})`,
+      `${s.medicineName} @ ${s.facilityName}`,
+      'agent'
+    );
   }
-
   for (const p of proposals) {
-    log = appendEntry(log, {
-      id: nextId(),
-      ts: nextTs(),
-      actor: 'AI Engine',
-      action: `Proposed transfer ${p.id}: ${p.qty} units of ${p.medicineName} from ${p.fromFacilityName} to ${p.toFacilityName} (${p.urgency})`,
-      target: `${p.medicineName} @ ${p.toFacilityName}`,
-      type: 'agent'
-    });
+    add(
+      'AI Engine',
+      `Proposed transfer ${p.id}: ${p.qty} units of ${p.medicineName} from ${p.fromFacilityName} to ${p.toFacilityName} (${p.urgency})`,
+      `${p.medicineName} @ ${p.toFacilityName}`,
+      'agent'
+    );
   }
-
   for (const p of procurement.filter((r) => r.arrivesAfterStockout)) {
-    log = appendEntry(log, {
-      id: nextId(),
-      ts: nextTs(),
-      actor: 'AI Engine',
-      action: `Late-arrival warning: ${p.medicineName} order for ${p.facilityName} arrives ${p.arrivalDate}, after stockout ${p.stockoutDate}`,
-      target: `${p.medicineName} @ ${p.facilityName}`,
-      type: 'agent'
-    });
+    add(
+      'AI Engine',
+      `Late-arrival warning: ${p.medicineName} order for ${p.facilityName} arrives ${p.arrivalDate}, after stockout ${p.stockoutDate}`,
+      `${p.medicineName} @ ${p.facilityName}`,
+      'agent'
+    );
   }
-
   return log;
 }

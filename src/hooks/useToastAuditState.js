@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { appendEntry, verifyChain } from '../services/audit';
-import { TIMEOUTS } from '../constants';
+import { TOAST_AUTO_DISMISS_MS } from '../constants';
 
 /**
  * @typedef {object} Toast
@@ -30,7 +30,7 @@ export function useToastAuditState(initialAuditLogs) {
     setToasts((prev) => [...prev, { id, title, body, tone }]);
     setTimeout(() => {
       setToasts((prev) => prev.filter((t) => t.id !== id));
-    }, TIMEOUTS.TOAST_AUTO_DISMISS_MS);
+    }, TOAST_AUTO_DISMISS_MS);
   };
 
   /**

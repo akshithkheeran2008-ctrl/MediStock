@@ -36,9 +36,12 @@ export function forecastDemand(history) {
   const { level, trend } = fitHolt(y);
   let sum = 0;
   for (let h = 1; h <= HOLDOUT; h++) sum += Math.max(0, level + h * trend);
-  // Holdout validation: fit on all but last 7 days, score the last 7.
-  const train = y.slice(0, -HOLDOUT);
-  const test = y.slice(-HOLDOUT);
+  // Holdout validation: fit on all but the last 7 days, score the last 7.
+  // Short histories shrink the holdout so the train split is never empty
+  // (a 3-7 day history previously produced NaN MAE).
+  const holdout = Math.min(HOLDOUT, y.length - 2);
+  const train = y.slice(0, -holdout);
+  const test = y.slice(-holdout);
   const hold = fitHolt(train);
   const naive = train.reduce((a, b) => a + b, 0) / train.length;
   let mae = 0;
@@ -50,7 +53,7 @@ export function forecastDemand(history) {
   return {
     forecastDaily: sum / HOLDOUT,
     trendPerDay: trend,
-    holdoutMae: mae / HOLDOUT,
-    naiveMae: naiveMae / HOLDOUT
+    holdoutMae: mae / holdout,
+    naiveMae: naiveMae / holdout
   };
 }

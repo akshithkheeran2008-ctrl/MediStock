@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { inr } from '../services';
@@ -122,7 +122,6 @@ function FacilitySelection({ summaries, selected, setSelectedId }) {
             key={s.facility.id}
             type="button"
             aria-pressed={selected?.facility.id === s.facility.id}
-            aria-label={`Select ${s.facility.name}, status ${s.worst}, ${s.statusText}`}
             onClick={() => setSelectedId(s.facility.id)}
             className={`min-h-[44px] cursor-pointer rounded-xl border px-3 py-3 text-left transition focus:outline-none focus:ring-2 focus:ring-cyan-300 ${
               selected?.facility.id === s.facility.id
@@ -130,6 +129,9 @@ function FacilitySelection({ summaries, selected, setSelectedId }) {
                 : 'border-cyan-400/15 bg-white/[0.02] hover:bg-cyan-400/5'
             }`}
           >
+            {/* No aria-label: the accessible name is the visible text
+                (WCAG 2.5.3 label-in-name), prefixed for screen readers. */}
+            <span className="sr-only">Select </span>
             <span className="block font-bold text-white">
               {s.facility.name} · {s.worst}
             </span>

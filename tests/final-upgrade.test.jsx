@@ -251,8 +251,10 @@ describe('simulation and network pages', () => {
         </AppProvider>
       );
     });
+    // Accessible name is the visible text with an sr-only "Select" prefix
+    // (no aria-label — WCAG 2.5.3 label-in-name, verified by e2e/a11y).
     const button = [...el.querySelectorAll('button')].find((b) =>
-      b.getAttribute('aria-label')?.startsWith('Select Facility B')
+      b.textContent.replace(/\s+/g, ' ').trim().startsWith('Select Facility B')
     );
     expect(button).toBeTruthy();
     button.focus();

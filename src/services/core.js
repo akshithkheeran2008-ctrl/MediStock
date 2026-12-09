@@ -160,16 +160,20 @@ export function haversineKm(lat1, lng1, lat2, lng2) {
   return 2 * R * Math.asin(Math.sqrt(a));
 }
 
+// One shared formatter: constructing Intl.NumberFormat per call is slow
+// and inr() runs for every money figure on every page.
+const INR_FORMAT = new Intl.NumberFormat('en-IN', {
+  style: 'currency',
+  currency: 'INR',
+  maximumFractionDigits: 0
+});
+
 /**
  * @param {number} n
  * @returns {string}
  */
 export function inr(n) {
-  return new Intl.NumberFormat('en-IN', {
-    style: 'currency',
-    currency: 'INR',
-    maximumFractionDigits: 0
-  }).format(Number.isFinite(n) ? n : 0);
+  return INR_FORMAT.format(Number.isFinite(n) ? n : 0);
 }
 
 /**

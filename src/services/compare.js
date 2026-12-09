@@ -23,19 +23,30 @@ import { medicineById } from '../data/index.js';
  */
 export function facilitySummary(data, facilityId) {
   const { stockouts, expiry, proposals } = data;
-  const rows = stockouts.filter((r) => r.facilityId === facilityId);
+  let critical = 0;
+  let high = 0;
+  for (const r of stockouts) {
+    if (r.facilityId !== facilityId) continue;
+    if (r.band === 'CRITICAL') critical += 1;
+    else if (r.band === 'HIGH') high += 1;
+  }
   const exp = expiry.filter((e) => e.facilityId === facilityId);
+  let transfersOut = 0;
+  let transfersIn = 0;
+  for (const p of proposals) {
+    if (p.status !== 'PENDING') continue;
+    if (p.fromFacilityId === facilityId) transfersOut += 1;
+    if (p.toFacilityId === facilityId) transfersIn += 1;
+  }
   return {
     facilityId,
-    critical: rows.filter((r) => r.band === 'CRITICAL').length,
-    high: rows.filter((r) => r.band === 'HIGH').length,
-    predicted: rows.filter((r) => r.band === 'CRITICAL' || r.band === 'HIGH').length,
+    critical,
+    high,
+    predicted: critical + high,
     expiringBatches: exp.length,
     wastageValue: Math.round(exp.reduce((sum, e) => sum + e.wastageValue, 0)),
-    transfersOut: proposals.filter((p) => p.fromFacilityId === facilityId && p.status === 'PENDING')
-      .length,
-    transfersIn: proposals.filter((p) => p.toFacilityId === facilityId && p.status === 'PENDING')
-      .length
+    transfersOut,
+    transfersIn
   };
 }
 

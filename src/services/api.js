@@ -5,6 +5,17 @@
  * demo mode is unchanged. When configured, failures throw ApiError (health
  * check returns null instead) so callers can fall back to local state.
  * The session token is kept in memory only, never in web storage.
+ *
+ * CSP / deploy note: the shipped Content-Security-Policy (index.html meta,
+ * vercel.json and netlify.toml headers) sets
+ *   connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com
+ * so a cross-origin backend is BLOCKED by the browser until its exact origin
+ * is added. When deploying with VITE_API_URL=https://<backend-origin>, add
+ * that one origin (never '*') to connect-src in ALL THREE files, e.g.
+ *   connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com https://medistock-backend.onrender.com
+ * A same-origin backend (reverse-proxied under the frontend origin) needs no
+ * CSP change. CORS_ORIGIN on the backend must likewise list the frontend
+ * origin exactly.
  */
 export class ApiError extends Error {
   /**
@@ -23,8 +34,11 @@ const base = () => {
   if (!raw) return '';
   try {
     const url = new URL(raw);
-    const local = ['localhost', '127.0.0.1'].includes(url.hostname);
-    return url.protocol === 'https:' || local ? raw : '';
+    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
+    // Reject embedded credentials / query / fragment: they have no legitimate
+    // use in an API base URL and credentials would leak into request URLs.
+    if (url.username || url.password || url.search || url.hash) return '';
+    return url.protocol === 'https:' || (local && url.protocol === 'http:') ? raw : '';
   } catch {
     return '';
   }
@@ -72,12 +86,35 @@ export async function healthCheck() {
  * @returns {Promise<any>} `{ token, user }`, or null when unconfigured
  */
 export async function login(username, password) {
+  // Drop any previous session first: a failed re-login must not leave the
+  // client silently acting as the earlier identity.
+  token = '';
   const result = await req('/api/auth/login', {
     method: 'POST',
     body: JSON.stringify({ username, password })
   });
-  token = result?.token ?? token;
+  token = result?.token ?? '';
   return result;
+}
+
+/**
+ * Revoke the current session server-side (POST /api/auth/logout) and always
+ * clear the in-memory token, even if the backend is unreachable or rejects
+ * the call (the error still propagates so callers can warn that server-side
+ * revocation may not have happened). No-op returning null when unconfigured
+ * (demo mode) or when there is no session token.
+ * @returns {Promise<any>} `{ ok: true }`, or null when unconfigured/no session
+ */
+export async function logout() {
+  if (!base() || !token) {
+    token = '';
+    return null;
+  }
+  try {
+    return await req('/api/auth/logout', { method: 'POST', body: '{}' });
+  } finally {
+    token = '';
+  }
 }
 
 export const fetchInventory = () => req('/api/inventory');
@@ -88,4 +125,7 @@ export const fetchTransfers = () => req('/api/transfers');
  * @param {'approve' | 'deny'} decision
  */
 export const decideTransfer = (id, decision) =>
-  req(`/api/transfers/${encodeURIComponent(id)}/${decision}`, { method: 'POST', body: '{}' });
+  req(`/api/transfers/${encodeURIComponent(id)}/${encodeURIComponent(decision)}`, {
+    method: 'POST',
+    body: '{}'
+  });

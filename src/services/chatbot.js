@@ -21,6 +21,15 @@ function normalize(text) {
 }
 
 /**
+ * @param {string} q normalized question
+ * @param {...string} words
+ * @returns {boolean} whether the question mentions any of the words
+ */
+function has(q, ...words) {
+  return words.some((word) => q.includes(word));
+}
+
+/**
  * @typedef {object} ChatData
  * @property {Array<any>} stockouts
  * @property {Array<any>} expiry
@@ -30,6 +39,11 @@ function normalize(text) {
  * @property {Array<any>} facilities
  * @property {Array<any>} medicines
  */
+
+/** @param {ChatData} data @returns {Array<any>} proposals awaiting a decision */
+function pendingOf(data) {
+  return data.proposals.filter((p) => p.status === 'PENDING');
+}
 
 export const CHAT_SUGGESTIONS = [
   'What is critical today?',
@@ -59,7 +73,7 @@ function explainProposal(p) {
  * @returns {string | null}
  */
 function transferAnswer(q, data) {
-  const pending = data.proposals.filter((p) => p.status === 'PENDING');
+  const pending = pendingOf(data);
   const idMatch = /\btrf (\d{1,4})\b/.exec(q);
   if (idMatch) {
     const id = `TRF-${String(Number(idMatch[1])).padStart(3, '0')}`;
@@ -68,7 +82,7 @@ function transferAnswer(q, data) {
       ? explainProposal(proposal)
       : `No proposal ${id} exists. ${pending.length} transfers are pending.`;
   }
-  if (q.includes('transfer') || q.includes('redistribut')) {
+  if (has(q, 'transfer', 'redistribut')) {
     const top = pending
       .slice(0, 3)
       .map(
@@ -95,11 +109,11 @@ function medicineAnswer(q, data) {
     .filter((r) => r.medicineId === medicine.id)
     .sort((a, b) => a.days - b.days);
   if (rows.length === 0) return `${medicine.name} is not stocked anywhere (simulated).`;
-  if (q.includes('forecast') || q.includes('predict')) {
+  if (has(q, 'forecast', 'predict')) {
     const r = rows[0];
     return `${medicine.name} forecast (Holt statistical model on simulated history): ${r.forecastDaily.toFixed(2)} units/day next 7 days at ${r.facilityName}, trend ${r.forecastTrendPerDay >= 0 ? '+' : ''}${r.forecastTrendPerDay.toFixed(3)}/day. Measured holdout MAE ${r.forecastHoldoutMae.toFixed(2)} vs naive-mean ${r.forecastNaiveMae.toFixed(2)}.`;
   }
-  if (q.includes('why') || q.includes('critical')) {
+  if (has(q, 'why', 'critical')) {
     const worst = rows[0];
     return (
       `${medicine.name} is most at risk at ${worst.facilityName}: ${worst.stock} units at ${worst.avgDaily.toFixed(2)}/day = ${worst.days.toFixed(1)} days cover (${worst.band}), ` +
@@ -125,8 +139,8 @@ function facilityAnswer(q, data) {
       q.includes(`facility ${f.id.toLowerCase()}`) ||
       (f.shortName && q.includes(normalize(f.shortName)))
   );
-  if (!facility || q.includes('critical') || q.includes('transfer')) return null;
-  const pending = data.proposals.filter((p) => p.status === 'PENDING');
+  if (!facility || has(q, 'critical', 'transfer')) return null;
+  const pending = pendingOf(data);
   const rows = data.stockouts.filter((r) => r.facilityId === facility.id);
   const critical = rows.filter((r) => r.band === 'CRITICAL');
   const worst = [...rows].sort((a, b) => a.days - b.days)[0];
@@ -149,7 +163,7 @@ function forecastSummary(stockouts) {
  * @returns {string | null}
  */
 function criticalTopicAnswer(q, data) {
-  if (!(q.includes('critical') || q.includes('stockout') || q.includes('shortage'))) return null;
+  if (!has(q, 'critical', 'stockout', 'shortage')) return null;
   const { stockouts, kpis } = data;
   const lines = stockouts
     .filter((r) => r.band === 'CRITICAL')
@@ -165,7 +179,7 @@ function criticalTopicAnswer(q, data) {
  * @returns {string | null}
  */
 function expiryTopicAnswer(q, data) {
-  if (!(q.includes('expir') || q.includes('wastage') || q.includes('waste'))) return null;
+  if (!has(q, 'expir', 'wastage', 'waste')) return null;
   const { expiry, kpis } = data;
   const lines = [...expiry]
     .sort((a, b) => b.wastageValue - a.wastageValue)
@@ -180,7 +194,7 @@ function expiryTopicAnswer(q, data) {
  * @returns {string | null}
  */
 function procurementTopicAnswer(q, data) {
-  if (!(q.includes('procure') || q.includes('order') || q.includes('cost') || q.includes('buy'))) {
+  if (!has(q, 'procure', 'order', 'cost', 'buy')) {
     return null;
   }
   const { procurement, kpis } = data;
@@ -194,7 +208,7 @@ function procurementTopicAnswer(q, data) {
  * @returns {string | null}
  */
 function forecastTopicAnswer(q, data) {
-  if (!(q.includes('forecast') || q.includes('model'))) return null;
+  if (!has(q, 'forecast', 'model')) return null;
   return forecastSummary(data.stockouts);
 }
 
@@ -204,12 +218,7 @@ function forecastTopicAnswer(q, data) {
  * @returns {string | null}
  */
 function summaryTopicAnswer(q, data) {
-  if (!(
-    q.includes('summary') ||
-    q.includes('status') ||
-    q.includes('today') ||
-    q.includes('overview')
-  )) {
+  if (!has(q, 'summary', 'status', 'today', 'overview')) {
     return null;
   }
   const { proposals, kpis } = data;
@@ -239,11 +248,11 @@ function topicAnswer(q, data) {
  */
 export function answerQuestion(question, data) {
   const q = normalize(question);
-  const pending = data.proposals.filter((p) => p.status === 'PENDING');
+  const pending = pendingOf(data);
   if (!q || /^(hi|hello|hey|namaste)\b/.test(q)) {
     return `Hello! ${data.kpis.criticalCount} critical stockouts, ${pending.length} pending transfers, ${data.kpis.expiringSoon} batches expiring soon (simulated). Ask about stockouts, expiry, transfers, procurement, a medicine, or a facility.`;
   }
-  if (q.includes('help') || q.includes('what can you')) {
+  if (has(q, 'help', 'what can you')) {
     return 'Try: "What is critical today?", "Why TRF-004?", "Show pending transfers", "Procurement cost?"';
   }
   return (

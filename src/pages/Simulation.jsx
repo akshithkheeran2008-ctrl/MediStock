@@ -1,8 +1,9 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { inr } from '../services';
 import { runScenario } from '../services/simulation.js';
+import { Th } from '../components/ui.jsx';
 
 const INPUT_CLASS =
   'rounded-lg border border-cyan-400/20 bg-[#070b20] px-3 py-2.5 text-sm font-bold text-white outline-none focus:border-cyan-400/60';
@@ -160,18 +161,10 @@ function ResultsTable({ result }) {
       >
         <thead>
           <tr className="border-b border-cyan-400/10 font-mono text-[10px] uppercase tracking-wider text-slate-400">
-            <th scope="col" className="px-4 py-3">
-              Measure
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Baseline
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Simulated
-            </th>
-            <th scope="col" className="px-4 py-3">
-              Change
-            </th>
+            <Th className="px-4 py-3">Measure</Th>
+            <Th className="px-4 py-3">Baseline</Th>
+            <Th className="px-4 py-3">Simulated</Th>
+            <Th className="px-4 py-3">Change</Th>
           </tr>
         </thead>
         <tbody>

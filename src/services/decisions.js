@@ -7,6 +7,7 @@
  * procurement analysis.
  */
 import { ENGINE_POLICY, RISK_BAND_LIMITS } from '../constants/policy.js';
+import { inr } from './core.js';
 
 /**
  * @param {{ stockouts: import('./types.js').StockoutRow[], expiry: import('./types.js').ExpiryRow[], proposals: import('./types.js').ProposalRow[], procurement: import('./types.js').ProcurementRow[] }} input
@@ -59,7 +60,7 @@ export function buildDecisions({ stockouts, expiry, proposals, procurement }) {
       kind: 'expiry',
       level: e.expiryDays <= 7 ? 'CRITICAL' : e.expiryDays <= 14 ? 'HIGH' : 'MEDIUM',
       title: `Expiry risk: batch ${e.batchId} of ${e.medicineName} at ${e.facilityName}`,
-      summary: `${e.atRiskQty} units worth ${e.wastageValue.toLocaleString('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 0 })} may expire unused in ${e.expiryDays} days.`,
+      summary: `${e.atRiskQty} units worth ${inr(e.wastageValue)} may expire unused in ${e.expiryDays} days.`,
       why: [
         `Batch ${e.batchId} holds ${e.qty} units expiring on ${e.expiryDate}.`,
         `At ${e.medicineName}'s local consumption rate, only ${e.projectedConsumption} units will be used before expiry.`,
