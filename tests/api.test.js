@@ -59,6 +59,17 @@ describe('api client: VITE_API_URL set', () => {
     await expect(api.healthCheck()).resolves.toBeNull();
   });
 
+  it('5xx bodies are never surfaced to callers (no internal detail leakage)', async () => {
+    const api = await loadApi(BASE);
+    fetch.mockResolvedValue(
+      jsonResponse({ error: 'sqlite: no such table audit_events' }, { ok: false, status: 500 })
+    );
+    const error = await api.fetchInventory().catch((e) => e);
+    expect(error).toBeInstanceOf(api.ApiError);
+    expect(error.status).toBe(500);
+    expect(error.message).toBe('HTTP 500');
+  });
+
   it('login posts credentials and later calls carry the bearer token', async () => {
     const api = await loadApi(BASE);
     fetch

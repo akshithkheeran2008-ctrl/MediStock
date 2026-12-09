@@ -238,3 +238,139 @@ describe('backend hardening (2026-12-09 security pass)', () => {
     expect(server.keepAliveTimeout).toBe(5_000);
   });
 });
+
+describe('backend HTTP auth/RBAC/malformed-request hardening', () => {
+  async function loginToken(username, password) {
+    const res = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username, password })
+    });
+    return (await res.json()).token;
+  }
+  const withToken = (path, token, options = {}) =>
+    fetch(`${base}${path}`, {
+      ...options,
+      headers: { authorization: `Bearer ${token}`, 'content-type': 'application/json' }
+    });
+
+  it('tampered and expired tokens get the same generic 401 over HTTP', async () => {
+    const viewer = createSessionToken({ username: 'viewer', role: 'viewer' }, SECRET);
+    const [payload, signature] = viewer.split('.');
+    const forged = Buffer.from(
+      JSON.stringify({
+        ...JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')),
+        role: 'admin'
+      }),
+      'utf8'
+    ).toString('base64url');
+    const expired = createSessionToken(
+      { username: 'admin', role: 'admin' },
+      SECRET,
+      Math.floor(Date.now() / 1000) - 7200
+    );
+    for (const token of [`${forged}.${signature}`, expired, 'not-a-token', '']) {
+      const res = await withToken('/api/inventory', token);
+      expect(res.status).toBe(401);
+      expect((await res.json()).error).toMatch(/Authentication required|Invalid or expired/);
+    }
+  });
+
+  it('viewer may read but approve AND deny are 403 and move no stock', async () => {
+    const viewerToken = await loginToken('viewer', SEED.viewer);
+    expect((await withToken('/api/inventory', viewerToken)).status).toBe(200);
+    for (const action of ['approve', 'deny']) {
+      const res = await withToken(`/api/transfers/TRF-004/${action}`, viewerToken, {
+        method: 'POST',
+        body: '{}'
+      });
+      expect(res.status).toBe(403);
+      await res.text();
+    }
+    const transfers = await (await withToken('/api/transfers', viewerToken)).json();
+    expect(transfers.transfers.find((t) => t.id === 'TRF-004').status).toBe('PENDING');
+  });
+
+  it('malformed bodies/routes are generic client errors, never 500', async () => {
+    const cases = [
+      // Non-object JSON body.
+      fetch(`${base}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '["admin"]'
+      }),
+      // Wrong-typed / missing login fields.
+      fetch(`${base}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: 42 })
+      }),
+      // Unknown route and wrong method on a known route.
+      fetch(`${base}/api/nope`),
+      fetch(`${base}/api/inventory`, { method: 'DELETE' })
+    ];
+    for (const pending of cases) {
+      const res = await pending;
+      expect(res.status).toBeGreaterThanOrEqual(400);
+      expect(res.status).toBeLessThan(500);
+      const body = await res.json();
+      expect(JSON.stringify(body)).not.toMatch(/sqlite|stack|node:|SELECT |INSERT /i);
+    }
+  });
+});
+
+describe('backend transaction rollback + generic 500', () => {
+  it('a failure after stock mutation rolls everything back and leaks no internals', async () => {
+    const rbDb = openDatabase(':memory:', SEED);
+    const rbServer = createBackendServer({ db: rbDb, sessionSecret: SECRET, corsOrigins: [] });
+    await new Promise((resolve) => rbServer.listen(0, '127.0.0.1', resolve));
+    const rbBase = `http://127.0.0.1:${rbServer.address().port}`;
+    try {
+      const loginRes = await fetch(`${rbBase}/api/auth/login`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: JSON.stringify({ username: 'admin', password: SEED.admin })
+      });
+      const { token } = await loginRes.json();
+      const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json' };
+      const stockA = async () => {
+        const inv = await (await fetch(`${rbBase}/api/inventory`, { headers })).json();
+        return inv.inventory.find((r) => r.facilityId === 'FAC-A' && r.medicineId === 'MED-X')
+          .stock;
+      };
+      expect(await stockA()).toBe(5);
+      // Fail the audit insert, which runs AFTER batch/stock/status mutation
+      // inside the same transaction: everything must roll back.
+      rbDb.exec(
+        `CREATE TRIGGER fail_audit BEFORE INSERT ON audit_events
+         WHEN NEW.action = 'TRANSFER_APPROVED'
+         BEGIN SELECT RAISE(ABORT, 'forced audit failure'); END`
+      );
+      const res = await fetch(`${rbBase}/api/transfers/TRF-004/approve`, {
+        method: 'POST',
+        headers,
+        body: '{}'
+      });
+      expect(res.status).toBe(500);
+      const body = await res.json();
+      expect(body).toEqual({ error: 'Internal server error' });
+      expect(JSON.stringify(body)).not.toMatch(/sqlite|trigger|audit_events|forced/i);
+      expect(await stockA()).toBe(5);
+      const transfers = await (await fetch(`${rbBase}/api/transfers`, { headers })).json();
+      expect(transfers.transfers.find((t) => t.id === 'TRF-004').status).toBe('PENDING');
+      // Removing the fault lets the same approval succeed cleanly.
+      rbDb.exec('DROP TRIGGER fail_audit');
+      const ok = await fetch(`${rbBase}/api/transfers/TRF-004/approve`, {
+        method: 'POST',
+        headers,
+        body: '{}'
+      });
+      expect(ok.status).toBe(200);
+      await ok.text();
+      expect(await stockA()).toBe(26);
+    } finally {
+      await new Promise((resolve) => rbServer.close(resolve));
+      rbDb.close();
+    }
+  });
+});

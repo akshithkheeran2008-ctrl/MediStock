@@ -82,7 +82,7 @@ may expire before being consumed. A transfer proposal is generated automatically
   logout/token revocation, admin/operator/viewer RBAC, SQLite persistence,
   atomic transfers, hash-chained audit. Optional frontend client
   (`src/services/api.js`) activates only when `VITE_API_URL` is set.
-- **`tests/` + `e2e/`** — 258 unit/integration tests (97.08% line coverage) and
+- **`tests/` + `e2e/`** — 263 unit/integration tests (97.13% line coverage) and
   18 Playwright real-browser tests including axe WCAG A/AA audits of all
   11 pages with color-contrast.
 
@@ -140,11 +140,13 @@ stockout dates are reproducible.
 npm run test:e2e     # Playwright real-browser tests (install Chromium first)
 ```
 
-GitHub Actions CI (`.github/workflows/ci.yml`, included in this package;
-the owner must add that one file via the GitHub web UI or a normal git push
-because the API integration cannot write workflow files) runs lint, type
-checking, engine checks, unit/integration tests with the coverage gate,
-production build, bundle budget, and Playwright Chromium E2E.
+GitHub Actions CI (`.github/workflows/ci.yml`, included in this package)
+runs `npm ci`, `npm run verify`, `npm run test:coverage`, and Playwright
+Chromium E2E on Node 24. It is **not active on GitHub yet**: the owner must
+add that one file via the GitHub web UI or a normal git push because the
+API integration cannot write workflow files. The 4 PWA icon PNGs in
+`public/icons/` likewise still need owner upload before install prompts
+show the final icons.
 
 A real backend is implemented locally in `backend/` (Node built-ins only):
 `npm run backend` starts an authenticated, RBAC-enforced JSON API with

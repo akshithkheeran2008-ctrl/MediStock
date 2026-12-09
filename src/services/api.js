@@ -69,9 +69,11 @@ async function req(path, opts = {}) {
   }
   const body = await res.json().catch(() => null);
   if (!res.ok) {
-    const message =
-      body && typeof body.error === 'string' && body.error ? body.error : `HTTP ${res.status}`;
-    throw new ApiError(message, res.status);
+    // Never surface a 5xx body: it may carry internal server/database
+    // detail. Client (4xx) errors are safe, useful, and length-capped.
+    const serverMessage =
+      res.status < 500 && body && typeof body.error === 'string' ? body.error.slice(0, 200) : '';
+    throw new ApiError(serverMessage || `HTTP ${res.status}`, res.status);
   }
   return body;
 }

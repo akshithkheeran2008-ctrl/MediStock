@@ -123,7 +123,7 @@ reference code or visual design was copied.
 
 ## Where MediStock now goes beyond the reference (measured)
 
-- **Testing depth:** 258 tests / 97.08% line coverage + 18 Playwright
+- **Testing depth:** 263 tests / 97.13% line coverage + 18 Playwright
   real-browser tests, vs the reference's small Vitest suite.
 - **Backend:** authenticated RBAC API with SQLite persistence, atomic
   transfers, token revocation and deploy manifests; reference is
