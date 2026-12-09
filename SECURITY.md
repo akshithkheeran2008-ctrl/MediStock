@@ -12,23 +12,33 @@
   implementation. "Verify Chain" recomputes every hash; a mutated entry is
   detected (see `src/services/audit.js`, `src/utils/crypto.js`). Anyone with
   access to the browser can rewrite the whole log from scratch, so the chain
-  proves *tampering*, it does not prevent it. There is no server to anchor
+  proves _tampering_, it does not prevent it. There is no server to anchor
   trust to.
-- **Input sanitization.** All free-text inputs (stockout search, audit search,
-  command-palette search) pass through `sanitizeInput` (`src/utils/sanitize.js`):
-  HTML tags and `<script>`/`<style>` blocks are stripped, `javascript:`/`data:`
-  URIs and `on*=` handlers are removed, input is truncated. React also escapes
+- **Input validation and sanitization.** Search inputs pass through the
+  structured validator in `src/security/validators.js`, which removes control
+  characters, strips HTML/script/style content, neutralizes dangerous URI
+  schemes and event handlers, and enforces a length bound. React also escapes
   rendered values. There is no server endpoint to inject into.
+- **Dataset validation.** The complete inventory dataset is checked for
+  prototype-polluting keys, cycles, duplicate facility/medicine/batch IDs,
+  unknown references, invalid coordinates, non-finite or out-of-bound numbers,
+  invalid consumption histories, and batch totals that do not match stock.
+  `analyseAll()` reports these as `validationIssues` instead of silently
+  accepting malformed records.
+- **Browser security headers.** The HTML shell, Vercel configuration, and
+  Netlify configuration ship a restrictive Content Security Policy. Deployment
+  headers also deny framing, disable unused device permissions, and allow
+  geolocation only for this origin so nearest-facility sorting can work.
 - **No secrets in the frontend.** The codebase contains no API keys, tokens,
   passwords or credentials (verified by scan). There is no backend to hold
   secrets for, and none are needed: the app uses no external API at all.
 - **Decision validation.** `decideProposal` accepts only `'approve'` /
   `'deny'`; any other value is ignored with no state change and no audit
   entry. A proposal can only be decided once (PENDING only).
-- **Engine input validation.** `validateStock()` (`src/services/core.js`)
-  flags empty histories, negative stock/consumption, unknown facilities or
-  medicines, duplicate records and bad batches. The engine clamps bad numbers
-  (negative stock → 0, negative batch qty → 0) instead of producing nonsense.
+- **Defensive engine arithmetic.** Invalid stock/consumption values are
+  clamped or ignored at calculation boundaries so NaN and Infinity do not
+  poison forecasts, dates, or KPIs. The deterministic seed snapshot is frozen
+  against accidental runtime mutation.
 
 ## What does NOT exist (honest limits)
 

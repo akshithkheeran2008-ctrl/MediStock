@@ -5,7 +5,7 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
-  "description": "MediStock — AI-powered medicine supply intelligence platform (simulated data demo)",
+  "description": "MediStock \u2014 AI-powered medicine supply intelligence platform (simulated data demo)",
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@tailwindcss/vite": "^4.3.5",
@@ -44,7 +44,10 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:coverage": "vitest run --coverage",
-    "typecheck": "tsc -p jsconfig.json"
+    "typecheck": "tsc -p jsconfig.json && tsc -p tsconfig.domain.json",
+    "typecheck:domain": "tsc -p tsconfig.domain.json",
+    "verify": "npm run check && npm test && npm run lint && npm run typecheck && npm run build && npm run check:budget",
+    "benchmark": "node scripts/benchmark.mjs"
   },
   "type": "module",
   "version": "1.0.0"

@@ -50,6 +50,12 @@ export default [
     }
   },
   {
+    files: ['scripts/**/*.mjs'],
+    rules: {
+      'no-console': 'off'
+    }
+  },
+  {
     files: ['tests/**', 'e2e/**', '**/*.test.{js,jsx}', '**/*.spec.{js,jsx}'],
     rules: {
       'max-lines-per-function': 'off'

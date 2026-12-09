@@ -56,15 +56,24 @@ may expire before being consumed. A transfer proposal is generated automatically
 ## For developers
 
 ```bash
-npm install   # install
-npm run dev   # run locally — http://localhost:5174
-npm run build # production build
-npm run check # headless engine verification (no browser needed)
+npm install          # install
+npm run dev          # run locally — http://localhost:5174
+npm run build        # production build
+npm run check        # headless engine verification (no browser needed)
+npm run verify       # checks + tests + lint + strict domain types + build + bundle budget
+npm run test:coverage # tests with the measured coverage ratchet
+npm run benchmark    # deterministic engine timing diagnostic
 ```
 
 State lives in memory: proposals start PENDING and an authorised Approve/Deny
 updates the proposal and appends a hash-chained audit entry. Simulated date is
 7 Dec 2026, so expiry and stockout dates are reproducible.
+
+The domain layer uses strict JSDoc contracts checked by TypeScript, centralized
+policy/input bounds, structured boundary validation, and indexed engine
+lookups. See [the engineering comparison](docs/engineering-comparison.md) for
+the reference-project audit, implemented improvements, and remaining
+recommendations.
 
 ## Honest notes
 

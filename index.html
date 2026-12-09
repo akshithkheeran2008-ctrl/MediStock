@@ -3,6 +3,10 @@
   <head>
     <meta charset="UTF-8" />
     <link rel="icon" type="image/svg+xml" href="./medistock.svg" />
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; img-src 'self' data: blob:; connect-src 'self' https://fonts.googleapis.com https://fonts.gstatic.com; font-src 'self' data: https://fonts.gstatic.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"
+    />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#05081a" />
     <link rel="manifest" href="./manifest.webmanifest" />
@@ -23,7 +27,9 @@
     />
     <title>MediStock | Medicine Supply Intelligence</title>
   </head>
-  <body class="bg-[#05081a] text-slate-100 antialiased selection:bg-violet-500 selection:text-white">
+  <body
+    class="bg-[#05081a] text-slate-100 antialiased selection:bg-violet-500 selection:text-white"
+  >
     <div id="root"></div>
     <script type="module" src="/src/main.jsx"></script>
   </body>
