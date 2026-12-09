@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { openDatabase } from '../backend/db.js';
 import { createBackendServer } from '../backend/server.js';
 import { createSessionToken, verifySessionToken } from '../backend/auth.js';
+import { validateBackendEnv } from '../backend/config.js';
+import { isTokenRevoked, pruneRevokedTokens, revokeToken } from '../backend/db.js';
 
 // Security-audit regression tests (2026-12-09 pass): CORS allowlist,
 // login rate limiting, response security headers, session-token tamper
@@ -148,5 +150,91 @@ describe('login rate limiting', () => {
       await new Promise((resolve) => rlServer.close(resolve));
       rlDb.close();
     }
+  });
+});
+
+describe('logout revocation primitives', () => {
+  it('revoked jti is denied, other jtis are not, expired rows are pruned', () => {
+    const now = Math.floor(Date.now() / 1000);
+    revokeToken(db, 'a'.repeat(32), now + 3600, 'admin', now);
+    expect(isTokenRevoked(db, 'a'.repeat(32), now)).toBe(true);
+    expect(isTokenRevoked(db, 'b'.repeat(32), now)).toBe(false);
+    expect(isTokenRevoked(db, '', now)).toBe(true);
+    // An already-expired denylist row never denies and is pruned on sight.
+    revokeToken(db, 'c'.repeat(32), now - 10, 'admin', now);
+    expect(isTokenRevoked(db, 'c'.repeat(32), now)).toBe(false);
+    expect(pruneRevokedTokens(db, now + 7200)).toBeGreaterThanOrEqual(1);
+    expect(isTokenRevoked(db, 'a'.repeat(32), now + 7200)).toBe(false);
+  });
+
+  it('tokens carry unique jtis and a token without jti is rejected even if signed', () => {
+    const now = Math.floor(Date.now() / 1000);
+    const one = createSessionToken({ username: 'admin', role: 'admin' }, SECRET, now);
+    const two = createSessionToken({ username: 'admin', role: 'admin' }, SECRET, now);
+    expect(one).not.toBe(two);
+    expect(verifySessionToken(one, SECRET, now)?.jti).toMatch(/^[a-f0-9]{32}$/);
+    expect(verifySessionToken('x'.repeat(3000), SECRET, now)).toBeNull();
+  });
+});
+
+describe('backend hardening (2026-12-09 security pass)', () => {
+  it('preflight 204 has an empty body and responses carry Permissions-Policy', async () => {
+    const res = await fetch(`${base}/api/inventory`, {
+      method: 'OPTIONS',
+      headers: { origin: ALLOWED_ORIGIN, 'access-control-request-method': 'GET' }
+    });
+    expect(res.status).toBe(204);
+    expect(await res.text()).toBe('');
+    const health = await fetch(`${base}/api/health`);
+    expect(health.headers.get('permissions-policy')).toContain('camera=()');
+  });
+
+  it('non-JSON content type on login is 415; over-long URI is 414', async () => {
+    const wrongType = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'text/plain' },
+      body: JSON.stringify({ username: 'admin', password: SEED.admin })
+    });
+    expect(wrongType.status).toBe(415);
+    const long = await fetch(`${base}/api/health?x=${'a'.repeat(3000)}`);
+    expect(long.status).toBe(414);
+  });
+
+  it('malformed percent-encoding / injection-shaped transfer ids are 400, never 500', async () => {
+    const loginRes = await fetch(`${base}/api/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ username: 'admin', password: SEED.admin })
+    });
+    const { token } = await loginRes.json();
+    for (const id of ['%E0%A4%A', encodeURIComponent("TRF-004' OR '1'='1"), '..%2f..%2fetc']) {
+      const res = await fetch(`${base}/api/transfers/${id}/approve`, {
+        method: 'POST',
+        headers: { 'content-type': 'application/json', authorization: `Bearer ${token}` },
+        body: '{}'
+      });
+      expect(res.status).toBe(400);
+      await res.text();
+    }
+  });
+
+  it('CORS_ORIGIN wildcard / path / trailing slash are rejected at startup', () => {
+    const env = { MEDISTOCK_ALLOW_DEV_DEFAULTS: '1' };
+    expect(() => validateBackendEnv({ ...env, CORS_ORIGIN: '*' })).toThrow(/CORS_ORIGIN/);
+    expect(() => validateBackendEnv({ ...env, CORS_ORIGIN: 'https://x.example.test/' })).toThrow(
+      /CORS_ORIGIN/
+    );
+    expect(
+      validateBackendEnv({ ...env, CORS_ORIGIN: 'https://x.example.test,http://localhost:5173' })
+        .corsOrigins
+    ).toEqual(['https://x.example.test', 'http://localhost:5173']);
+    // Demo defaults behaviour is preserved.
+    expect(validateBackendEnv(env).usingDevSecret).toBe(true);
+  });
+
+  it('server timeouts bound slow clients', () => {
+    expect(server.headersTimeout).toBe(10_000);
+    expect(server.requestTimeout).toBe(30_000);
+    expect(server.keepAliveTimeout).toBe(5_000);
   });
 });

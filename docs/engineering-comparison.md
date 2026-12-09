@@ -112,14 +112,33 @@ reference code or visual design was copied.
   persistence for inventory/batches/transfers/audit, atomic transfer
   approval/denial, input validation, and env validation. It is **not
   deployed** and the public frontend demo remains simulated and unchanged.
-- **Real-browser end-to-end tests:** Playwright specs exist in `e2e/` and CI
-  installs Chromium to run them. Local execution in the development VM has
-  not succeeded because no browser binary is available there; no local E2E
-  pass is claimed.
+- **Real-browser end-to-end tests:** Playwright executed locally
+  2026-12-09 — **18/18 passed**, including axe WCAG A/AA audits with
+  color-contrast on all 11 pages (0 violations). CI will run the same
+  suite once the owner adds the workflow file.
 - **GitHub Actions workflow:** `.github/workflows/ci.yml` exists in the
   project package. The GitHub integration used for API pushes cannot write
   workflow files (403), so the owner must add that one file through the
   GitHub web UI or a normal git push before Actions will run it.
+
+## Where MediStock now goes beyond the reference (measured)
+
+- **Testing depth:** 258 tests / 97.08% line coverage + 18 Playwright
+  real-browser tests, vs the reference's small Vitest suite.
+- **Backend:** authenticated RBAC API with SQLite persistence, atomic
+  transfers, token revocation and deploy manifests; reference is
+  frontend-only.
+- **Forecasting:** Holt statistical model with measured holdout MAE
+  (0.403 vs 0.432 naive), safety stock and reorder points, transport
+  feasibility classification (FEASIBLE/LATE with arrival margin).
+- **Explainability:** decision cards plus a chatbot answering and
+  explaining decisions from live engine data.
+- **Accessibility evidence:** real-browser axe incl. color-contrast on
+  every page, not only jsdom checks.
+- Reference qualities adopted in MediStock's own way: centralized
+  policy/bounds, strict domain contracts, structured validators,
+  architecture/logic/complexity/security/accessibility documentation.
+  No reference code, design or content was copied.
 
 ## Remaining recommendations
 

@@ -15,6 +15,13 @@ describe('Holt statistical forecast', () => {
     expect(forecastDemand([]).forecastDaily).toBe(0);
     expect(forecastDemand([3]).forecastDaily).toBe(3);
   });
+  it('short histories (3-7 days) yield finite holdout MAE, never NaN', () => {
+    for (const n of [3, 5, 7]) {
+      const f = forecastDemand(Array.from({ length: n }, (_, i) => 1 + i * 0.1));
+      expect(Number.isFinite(f.holdoutMae)).toBe(true);
+      expect(Number.isFinite(f.naiveMae)).toBe(true);
+    }
+  });
   it('exposes measured accuracy on engine rows without changing KPIs', () => {
     const a = analyseAll();
     expect(a.kpis.criticalCount).toBe(15);

@@ -167,3 +167,43 @@ describe('backend persistent transfer execution', () => {
     expect(audit.audit.length).toBeGreaterThan(1);
   });
 });
+
+describe('backend logout / token revocation', () => {
+  const logout = (token) =>
+    fetch(`${base}/api/auth/logout`, {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        ...(token ? { authorization: `Bearer ${token}` } : {})
+      },
+      body: '{}'
+    });
+
+  it('login -> logout -> reuse is 401; a second session still works; unauth logout is 401', async () => {
+    const tokenA = (await (await login('operator', SEED.operator)).json()).token;
+    const tokenB = (await (await login('operator', SEED.operator)).json()).token;
+    // Same user, same second: tokens must still differ (unique jti), or
+    // revoking one would revoke both.
+    expect(tokenA).not.toBe(tokenB);
+    const payload = JSON.parse(Buffer.from(tokenA.split('.')[0], 'base64url').toString('utf8'));
+    expect(payload.jti).toMatch(/^[a-f0-9]{32}$/);
+
+    expect((await authed('/api/inventory', tokenA)).status).toBe(200);
+    expect((await logout()).status).toBe(401);
+    expect((await logout(tokenA)).status).toBe(200);
+
+    expect((await authed('/api/inventory', tokenA)).status).toBe(401);
+    expect((await logout(tokenA)).status).toBe(401);
+    expect((await authed('/api/inventory', tokenB)).status).toBe(200);
+
+    const audit = await (await authed('/api/audit', tokenB)).json();
+    expect(audit.audit.some((e) => e.action === 'LOGOUT' && e.actor === 'operator')).toBe(true);
+    expect(JSON.stringify(audit)).not.toContain(tokenA);
+
+    // Revocation is persisted in SQLite, not just in memory.
+    await stop();
+    await start();
+    expect((await authed('/api/inventory', tokenA)).status).toBe(401);
+    expect((await authed('/api/inventory', tokenB)).status).toBe(200);
+  });
+});

@@ -32,6 +32,7 @@ describe('api client: VITE_API_URL unset (demo mode)', () => {
     await expect(api.fetchInventory()).resolves.toBeNull();
     await expect(api.fetchTransfers()).resolves.toBeNull();
     await expect(api.decideTransfer('TRF-004', 'approve')).resolves.toBeNull();
+    await expect(api.logout()).resolves.toBeNull();
     expect(fetch).not.toHaveBeenCalled();
   });
 });
@@ -123,5 +124,80 @@ describe('api client: VITE_API_URL set', () => {
     const conflict = await api.decideTransfer('TRF-004', 'approve').catch((e) => e);
     expect(conflict).toBeInstanceOf(api.ApiError);
     expect(conflict.status).toBe(409);
+  });
+});
+
+describe('api client: logout', () => {
+  it('posts to /api/auth/logout with the bearer token, then sends no token', async () => {
+    const api = await loadApi(BASE);
+    fetch
+      .mockResolvedValueOnce(
+        jsonResponse({ token: 'tok-123', user: { username: 'admin', role: 'admin' } })
+      )
+      .mockResolvedValueOnce(jsonResponse({ ok: true }))
+      .mockResolvedValueOnce(jsonResponse({ inventory: [] }));
+
+    await api.login('admin', 'pw');
+    await expect(api.logout()).resolves.toMatchObject({ ok: true });
+    expect(fetch).toHaveBeenNthCalledWith(
+      2,
+      `${BASE}/api/auth/logout`,
+      expect.objectContaining({
+        method: 'POST',
+        body: '{}',
+        headers: expect.objectContaining({ authorization: 'Bearer tok-123' })
+      })
+    );
+
+    await api.fetchInventory();
+    expect(fetch.mock.calls[2][1].headers).not.toHaveProperty('authorization');
+
+    // Second logout with no session is a no-op and does not fetch.
+    await expect(api.logout()).resolves.toBeNull();
+    expect(fetch).toHaveBeenCalledTimes(3);
+  });
+
+  it('clears the in-memory token even when the logout call fails', async () => {
+    const api = await loadApi(BASE);
+    fetch
+      .mockResolvedValueOnce(
+        jsonResponse({ token: 'tok-123', user: { username: 'admin', role: 'admin' } })
+      )
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce(jsonResponse({ inventory: [] }));
+
+    await api.login('admin', 'pw');
+    const error = await api.logout().catch((e) => e);
+    expect(error).toBeInstanceOf(api.ApiError);
+    await api.fetchInventory();
+    expect(fetch.mock.calls[2][1].headers).not.toHaveProperty('authorization');
+  });
+
+  it('a failed re-login drops the previous session token', async () => {
+    const api = await loadApi(BASE);
+    fetch
+      .mockResolvedValueOnce(
+        jsonResponse({ token: 'tok-123', user: { username: 'admin', role: 'admin' } })
+      )
+      .mockResolvedValueOnce(jsonResponse({ error: 'nope' }, { ok: false, status: 401 }))
+      .mockResolvedValueOnce(jsonResponse({ inventory: [] }));
+
+    await api.login('admin', 'pw');
+    await expect(api.login('admin', 'wrong')).rejects.toBeInstanceOf(api.ApiError);
+    await api.fetchInventory();
+    expect(fetch.mock.calls[2][1].headers).not.toHaveProperty('authorization');
+  });
+
+  it('rejects API base URLs with embedded credentials or non-https remote hosts', async () => {
+    for (const url of [
+      'https://user:pass@api.example.test',
+      'https://api.example.test/?x=1',
+      'http://api.example.test'
+    ]) {
+      const api = await loadApi(url);
+      expect(api.isApiConfigured()).toBe(false);
+      await expect(api.healthCheck()).resolves.toBeNull();
+    }
+    expect(fetch).not.toHaveBeenCalled();
   });
 });
