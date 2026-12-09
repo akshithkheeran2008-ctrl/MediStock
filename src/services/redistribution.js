@@ -68,9 +68,11 @@ function buildDonorIndex(stock) {
 /**
  * @param {import('./types.js').StockRecord[]} stock
  * @param {import('./types.js').StockoutRow[]} stockouts
+ * @param {number} [leadTimeDeltaDays] scenario-only shipment delay / emergency lead-time change
  * @returns {import('./types.js').ProposalRow[]}
  */
-export function matchRedistribution(stock, stockouts) {
+export function matchRedistribution(stock, stockouts, leadTimeDeltaDays = 0) {
+  const leadDelta = Number.isFinite(leadTimeDeltaDays) ? Math.trunc(leadTimeDeltaDays) : 0;
   /** @type {import('./types.js').ProposalRow[]} */
   const proposals = [];
   const donorsByMedicine = buildDonorIndex(stock);
@@ -85,7 +87,7 @@ export function matchRedistribution(stock, stockouts) {
     if (!medicine || !destination) continue;
 
     const need = Math.floor(
-      (medicine.leadTimeDays + ENGINE_POLICY.procurementBufferDays) * shortage.avgDaily -
+      (Math.max(0, medicine.leadTimeDays + leadDelta) + ENGINE_POLICY.procurementBufferDays) * shortage.avgDaily -
         shortage.stock
     );
     if (need <= 0) continue;

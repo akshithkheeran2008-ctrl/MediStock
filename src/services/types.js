@@ -189,6 +189,29 @@
  */
 
 /**
+ * One FEFO batch movement inside an executed transfer.
+ * @typedef {object} TransferAllocation
+ * @property {string} sourceBatchId
+ * @property {string} receiverBatchId
+ * @property {number} qty
+ * @property {number} expiryDays
+ */
+
+/**
+ * Structured result of an atomic transfer execution attempt. On failure,
+ * `stock` is the original inventory reference, unchanged.
+ * @typedef {object} TransferResult
+ * @property {boolean} ok
+ * @property {string} code
+ * @property {string | null} error
+ * @property {StockRecord[]} stock
+ * @property {ProposalRow} [proposal]
+ * @property {TransferAllocation[]} allocations
+ * @property {string[]} [executedIds]
+ * @property {{ actor: string, action: string, target: string, type: string } | null} audit
+ */
+
+/**
  * Complete deterministic engine snapshot consumed by the UI.
  * @typedef {object} AnalysisResult
  * @property {StockoutRow[]} stockouts

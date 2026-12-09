@@ -18,15 +18,20 @@ import { validateStock } from './core.js';
  * `validationIssues`; defensive service functions skip or clamp unsafe values
  * instead of letting NaN/Infinity poison the whole snapshot.
  * @param {import('./types.js').StockRecord[]} [stock]
+ * @param {{ leadTimeDeltaDays?: number }} [options] scenario-only lead-time shift
  * @returns {import('./types.js').AnalysisResult}
  */
-export function analyseAll(stock = STOCK) {
+export function analyseAll(stock = STOCK, options = {}) {
+  const leadTimeDeltaDays =
+    typeof options.leadTimeDeltaDays === 'number' && Number.isFinite(options.leadTimeDeltaDays)
+      ? Math.trunc(options.leadTimeDeltaDays)
+      : 0;
   const safeStock = Array.isArray(stock) ? stock : [];
   const validationIssues = validateStock(stock);
   const stockouts = analyseStockouts(safeStock);
   const expiry = analyseExpiry(safeStock, stockouts);
-  const proposals = matchRedistribution(safeStock, stockouts);
-  const procurement = planProcurement(safeStock, stockouts);
+  const proposals = matchRedistribution(safeStock, stockouts, leadTimeDeltaDays);
+  const procurement = planProcurement(safeStock, stockouts, leadTimeDeltaDays);
   const decisions = buildDecisions({ stockouts, expiry, proposals, procurement });
   const auditLog = buildInitialLog({ stockouts, proposals, procurement });
 
@@ -74,3 +79,10 @@ export {
 export { compareFacilities, compareMedicine, transferImpact } from './compare.js';
 export { projectedImpact } from './impact.js';
 export { validateStock } from './core.js';
+export {
+  cloneInventory,
+  executeTransfer,
+  executeTransfers,
+  proposalSignature,
+  validateTransfer
+} from './transactions.js';

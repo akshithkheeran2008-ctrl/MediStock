@@ -13,9 +13,11 @@ import { facilityById, medicineById } from '../data/index.js';
 /**
  * @param {import('./types.js').StockRecord[]} stock - retained for API symmetry; planning uses stockout rows
  * @param {import('./types.js').StockoutRow[]} stockouts
+ * @param {number} [leadTimeDeltaDays] scenario-only shipment delay / emergency lead-time change
  * @returns {import('./types.js').ProcurementRow[]}
  */
-export function planProcurement(stock, stockouts) {
+export function planProcurement(stock, stockouts, leadTimeDeltaDays = 0) {
+  const leadDelta = Number.isFinite(leadTimeDeltaDays) ? Math.trunc(leadTimeDeltaDays) : 0;
   void stock;
   /** @type {import('./types.js').ProcurementRow[]} */
   const rows = [];
@@ -24,14 +26,15 @@ export function planProcurement(stock, stockouts) {
     const fac = facilityById(s.facilityId);
     if (!fac || !med) continue; // every stockout references a known facility + medicine
     const qty = Math.ceil(
-      (med.leadTimeDays + ENGINE_POLICY.procurementBufferDays) * s.avgDaily - s.stock
+      (Math.max(0, med.leadTimeDays + leadDelta) + ENGINE_POLICY.procurementBufferDays) * s.avgDaily - s.stock
     );
     if (qty <= 0) continue;
-    const arrivalDate = addDays(SIM_DATE, med.leadTimeDays);
+    const effectiveLeadTime = Math.max(0, med.leadTimeDays + leadDelta);
+    const arrivalDate = addDays(SIM_DATE, effectiveLeadTime);
     const arrivesAfterStockout = arrivalDate > s.stockoutDate;
     const reason = arrivesAfterStockout
-      ? `Order now — even with a ${med.leadTimeDays}-day lead time it arrives ${arrivalDate}, after the predicted stockout on ${s.stockoutDate}. A transfer should cover the gap.`
-      : `Order ${qty} units to cover ${med.leadTimeDays} days of lead time plus a ${ENGINE_POLICY.procurementBufferDays}-day buffer; arrival ${arrivalDate} is before the predicted stockout on ${s.stockoutDate}.`;
+      ? `Order now — even with a ${effectiveLeadTime}-day lead time it arrives ${arrivalDate}, after the predicted stockout on ${s.stockoutDate}. A transfer should cover the gap.`
+      : `Order ${qty} units to cover ${effectiveLeadTime} days of lead time plus a ${ENGINE_POLICY.procurementBufferDays}-day buffer; arrival ${arrivalDate} is before the predicted stockout on ${s.stockoutDate}.`;
     rows.push({
       facilityId: s.facilityId,
       medicineId: s.medicineId,
@@ -40,7 +43,7 @@ export function planProcurement(stock, stockouts) {
       qty,
       unitCost: med.unitCost,
       totalCost: qty * med.unitCost,
-      leadTimeDays: med.leadTimeDays,
+      leadTimeDays: effectiveLeadTime,
       stockoutDate: s.stockoutDate,
       arrivalDate,
       arrivesAfterStockout,
