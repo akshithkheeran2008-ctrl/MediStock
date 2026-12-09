@@ -301,8 +301,7 @@ export default function Stockouts() {
               {sel.history.map((v, i) => (
                 <div
                   key={i}
-                  className={`flex-1 rounded-t ${v > sel.avgDaily ? 'bg-rose-400/70' : 'bg-cyan-400/60'}`}
-                  style={{ height: `${Math.max(4, (v / maxHistory) * 100)}%` }}
+                  className={`bar-h-${Math.min(100, Math.max(4, Math.round(((v / maxHistory) * 100) / 4) * 4))} flex-1 rounded-t ${v > sel.avgDaily ? 'bg-rose-400/70' : 'bg-cyan-400/60'}`}
                   title={`Day ${i + 1}: ${v} units`}
                 />
               ))}

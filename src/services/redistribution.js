@@ -45,9 +45,11 @@ function buildDonorIndex(stock) {
     const batches = Array.isArray(record.batches) ? record.batches : [];
     if (!facility || batches.length === 0) continue;
 
-    const earliestBatch = batches.reduce((earliest, batch) =>
-      batch.expiryDays < earliest.expiryDays ? batch : earliest
-    );
+    let earliestBatch = batches[0];
+    for (const batch of batches) {
+      if (earliestBatch && batch.expiryDays < earliestBatch.expiryDays) earliestBatch = batch;
+    }
+    if (!earliestBatch) continue;
     const candidate = {
       facilityId: record.facilityId,
       facilityName: facility.name,

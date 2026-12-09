@@ -33,19 +33,12 @@ export default function BootScreen({ onDone }) {
           <div className="relative">
             <div className="absolute inset-0 -m-8 rounded-full border border-violet-400/25"></div>
             <div
-              className="absolute inset-0 -m-8 animate-sweep rounded-full"
-              style={{
-                background:
-                  'conic-gradient(from 0deg, rgba(34,211,238,.4), rgba(139,92,246,.3) 25%, transparent 45%)'
-              }}
+              className="boot-sweep-bg absolute inset-0 -m-8 animate-sweep rounded-full"
             ></div>
             <img
               src="./medistock.svg"
               alt="MediStock"
-              className="relative h-20 w-20 sm:h-24 sm:w-24"
-              style={{
-                filter: 'drop-shadow(0 0 25px rgba(34,211,238,.8)) drop-shadow(0 0 45px rgba(139,92,246,.45))'
-              }}
+              className="logo-glow-lg relative h-20 w-20 sm:h-24 sm:w-24"
             />
           </div>
 

@@ -42,8 +42,7 @@ function SidebarBrand({ isCollapsed }) {
       <img
         src="./medistock.svg"
         alt="MediStock"
-        className={`h-8 w-8 shrink-0 ${isCollapsed ? 'mx-auto' : ''}`}
-        style={{ filter: 'drop-shadow(0 0 10px rgba(34,211,238,.55))' }}
+        className={`logo-glow-sm h-8 w-8 shrink-0 ${isCollapsed ? 'mx-auto' : ''}`}
       />
       {!isCollapsed && (
         <div className="flex flex-col items-start leading-none gap-1">

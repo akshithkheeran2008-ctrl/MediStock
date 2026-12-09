@@ -138,12 +138,11 @@ export default function Network() {
 
       <section aria-label="Facility selection" className="panel panel-corners p-5">
         <h2 className="mb-3 text-lg font-bold text-white">Select a facility</h2>
-        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3" role="list">
+        <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
           {summaries.map((s) => (
             <button
               key={s.facility.id}
               type="button"
-              role="listitem"
               aria-pressed={selected?.facility.id === s.facility.id}
               aria-label={`Select ${s.facility.name}, status ${s.worst}, ${s.statusText}`}
               onClick={() => setSelectedId(s.facility.id)}
