@@ -77,6 +77,10 @@
 
 /* Neo-glassmorphism panels — translucent glass, soft gradient border feel,
    inner top highlight and a deep soft shadow. */
+.chatbot-panel {
+  position: fixed;
+}
+
 .panel {
   backdrop-filter: blur(18px);
   -webkit-backdrop-filter: blur(18px);

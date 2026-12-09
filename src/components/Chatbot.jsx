@@ -68,7 +68,7 @@ export default function Chatbot() {
           role="dialog"
           aria-modal="false"
           aria-label="MediStock Assistant chatbot"
-          className="panel panel-corners fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
+          className="panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
         >
           <header className="border-b border-cyan-400/10 px-4 py-3">
             <h2 className="text-sm font-bold text-white">MediStock Assistant</h2>
