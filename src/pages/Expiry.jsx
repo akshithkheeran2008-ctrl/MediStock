@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
-import { inr, formatDate } from '../services';
+import { inr, formatDate } from '../services/index.js';
 import { ACTION_STYLES } from '../constants/risk.js';
 import { StatGrid, Th, EmptyPanel } from '../components/ui.jsx';
 

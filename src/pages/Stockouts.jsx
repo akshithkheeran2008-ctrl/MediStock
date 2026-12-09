@@ -3,9 +3,16 @@ import { Filter, TrendingDown, TrendingUp, Minus, ArrowRight } from 'lucide-reac
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import Pagination from '../components/Pagination.jsx';
-import { formatDate } from '../services';
+import { formatDate } from '../services/index.js';
 import { RISK_STYLES } from '../constants/risk.js';
-import { StatGrid, RiskBadge, Th, EmptyPanel, FilterButtons, SearchInput } from '../components/ui.jsx';
+import {
+  StatGrid,
+  RiskBadge,
+  Th,
+  EmptyPanel,
+  FilterButtons,
+  SearchInput
+} from '../components/ui.jsx';
 import { validateSearchQuery } from '../security/validators.js';
 
 const BANDS = ['all', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
@@ -151,12 +158,7 @@ function StockoutTablePanel({ paginated, filtered, safePage, totalPages, selecte
             </thead>
             <tbody className="divide-y divide-cyan-400/5">
               {paginated.map((r) => (
-                <StockoutRow
-                  key={pairKey(r)}
-                  r={r}
-                  selected={selected}
-                  setSelected={setSelected}
-                />
+                <StockoutRow key={pairKey(r)} r={r} selected={selected} setSelected={setSelected} />
               ))}
             </tbody>
           </table>
@@ -299,9 +301,7 @@ export default function Stockouts() {
     [stockouts, filterBand, searchTerm]
   );
 
-  const sel = selected
-    ? stockouts.find((r) => pairKey(r) === selected)
-    : null;
+  const sel = selected ? stockouts.find((r) => pairKey(r) === selected) : null;
   const maxHistory = sel ? Math.max(...sel.history, 1) : 1;
 
   // Pagination — 10 rows per page for the desktop table and the mobile

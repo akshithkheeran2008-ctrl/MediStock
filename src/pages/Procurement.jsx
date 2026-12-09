@@ -2,7 +2,7 @@ import { useMemo } from 'react';
 import { AlertTriangle } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
-import { inr, formatDate } from '../services';
+import { inr, formatDate } from '../services/index.js';
 import { StatGrid, RiskBadge, Th, EmptyPanel } from '../components/ui.jsx';
 
 function ProcurementStats({ stats }) {
@@ -108,7 +108,11 @@ function ProcurementMobileCards({ procurement }) {
             {[
               ['Lead Time', `${p.leadTimeDays} days`, 'text-white'],
               ['Stockout', formatDate(p.stockoutDate), 'text-white'],
-              ['Arrival', formatDate(p.arrivalDate), p.arrivesAfterStockout ? 'text-rose-300' : 'text-white']
+              [
+                'Arrival',
+                formatDate(p.arrivalDate),
+                p.arrivesAfterStockout ? 'text-rose-300' : 'text-white'
+              ]
             ].map(([label, value, tone]) => (
               <div key={label} className="rounded-lg bg-white/[0.03] p-2">
                 <div className="label">{label}</div>
@@ -139,8 +143,7 @@ function RecommendationsPanel({ procurement, stats }) {
           {stats.count} recommendations · {stats.totalUnits} units · {inr(stats.totalCost)} total
         </span>
         <span className="text-slate-400">
-          Risk of the first row:{' '}
-          <RiskBadge band={procurement[0]?.band || 'LOW'} />
+          Risk of the first row: <RiskBadge band={procurement[0]?.band || 'LOW'} />
         </span>
       </div>
     </div>

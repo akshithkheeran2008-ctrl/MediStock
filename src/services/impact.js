@@ -7,6 +7,7 @@
  * numbers "projected" and "simulated" for exactly that reason.
  */
 import { transferImpact } from './compare.js';
+import { pendingProposals } from './redistribution.js';
 
 /**
  * Project the effect of approving all PENDING transfer proposals.
@@ -15,7 +16,7 @@ import { transferImpact } from './compare.js';
  */
 export function projectedImpact(data) {
   const { stockouts, expiry, proposals } = data;
-  const pending = proposals.filter((p) => p.status === 'PENDING');
+  const pending = pendingProposals(proposals);
   const expiryByBatch = new Map(expiry.map((row) => [row.batchId, row]));
   const stockoutByPair = new Map(
     stockouts.map((row) => [`${row.facilityId}|${row.medicineId}`, row])

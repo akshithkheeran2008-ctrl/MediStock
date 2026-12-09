@@ -3,7 +3,7 @@ import { ArrowRight, Check, X, MapPin, Share2 } from 'lucide-react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import { haversineKm } from '../services/core.js';
-import { addDays, formatDate, SIM_DATE, travelTimeLabel } from '../services';
+import { addDays, formatDate, SIM_DATE, travelTimeLabel } from '../services/index.js';
 import { shareText, proposalShareText } from '../utils/share.js';
 import { STATUS_STYLES } from '../constants/risk.js';
 import { StatGrid, Badge, RiskBadge, EmptyPanel } from '../components/ui.jsx';
@@ -38,7 +38,12 @@ function RedistributionStats({ stats }) {
     <StatGrid
       items={[
         ['Proposals Awaiting Decision', stats.pending, 'text-amber-300', 'Pending approval'],
-        ['Units Awaiting Transfer', stats.unitsPending, 'text-cyan-300', 'Across pending proposals'],
+        [
+          'Units Awaiting Transfer',
+          stats.unitsPending,
+          'text-cyan-300',
+          'Across pending proposals'
+        ],
         ['Transfers Approved', stats.approved, 'text-emerald-400', 'Authorised and logged'],
         ['Transfers Denied', stats.denied, 'text-rose-400', 'Blocked and logged']
       ]}

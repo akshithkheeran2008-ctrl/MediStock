@@ -234,6 +234,17 @@ function proposalForShortage(shortage, donorsByMedicine, leadDelta, nextNumber) 
 }
 
 /**
+ * Proposals still awaiting a decision, in their existing order. Single
+ * definition of "pending" for services/hooks so the status literal and
+ * filter are not re-implemented at every call site.
+ * @param {import('./types.js').ProposalRow[]} proposals
+ * @returns {import('./types.js').ProposalRow[]}
+ */
+export function pendingProposals(proposals) {
+  return proposals.filter((proposal) => proposal.status === 'PENDING');
+}
+
+/**
  * @param {import('./types.js').StockRecord[]} stock
  * @param {import('./types.js').StockoutRow[]} stockouts
  * @param {number} [leadTimeDeltaDays] scenario-only shipment delay / emergency lead-time change

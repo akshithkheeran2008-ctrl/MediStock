@@ -7,6 +7,9 @@
  */
 
 import { inr } from './core.js';
+import { pendingProposals } from './redistribution.js';
+
+/** @typedef {import('./types.js').ChatData} ChatData */
 
 /**
  * @param {string} text
@@ -29,22 +32,6 @@ function has(q, ...words) {
   return words.some((word) => q.includes(word));
 }
 
-/**
- * @typedef {object} ChatData
- * @property {Array<any>} stockouts
- * @property {Array<any>} expiry
- * @property {Array<any>} proposals
- * @property {Array<any>} procurement
- * @property {any} kpis
- * @property {Array<any>} facilities
- * @property {Array<any>} medicines
- */
-
-/** @param {ChatData} data @returns {Array<any>} proposals awaiting a decision */
-function pendingOf(data) {
-  return data.proposals.filter((p) => p.status === 'PENDING');
-}
-
 export const CHAT_SUGGESTIONS = [
   'What is critical today?',
   'Why TRF-004?',
@@ -56,7 +43,7 @@ export const CHAT_SUGGESTIONS = [
 
 /**
  * Explain one transfer proposal from its engine fields.
- * @param {any} p
+ * @param {import('./types.js').ProposalRow} p
  * @returns {string}
  */
 function explainProposal(p) {
@@ -73,7 +60,7 @@ function explainProposal(p) {
  * @returns {string | null}
  */
 function transferAnswer(q, data) {
-  const pending = pendingOf(data);
+  const pending = pendingProposals(data.proposals);
   const idMatch = /\btrf (\d{1,4})\b/.exec(q);
   if (idMatch) {
     const id = `TRF-${String(Number(idMatch[1])).padStart(3, '0')}`;
@@ -108,13 +95,14 @@ function medicineAnswer(q, data) {
   const rows = data.stockouts
     .filter((r) => r.medicineId === medicine.id)
     .sort((a, b) => a.days - b.days);
-  if (rows.length === 0) return `${medicine.name} is not stocked anywhere (simulated).`;
+  const worstRow = rows[0];
+  if (!worstRow) return `${medicine.name} is not stocked anywhere (simulated).`;
   if (has(q, 'forecast', 'predict')) {
-    const r = rows[0];
+    const r = worstRow;
     return `${medicine.name} forecast (Holt statistical model on simulated history): ${r.forecastDaily.toFixed(2)} units/day next 7 days at ${r.facilityName}, trend ${r.forecastTrendPerDay >= 0 ? '+' : ''}${r.forecastTrendPerDay.toFixed(3)}/day. Measured holdout MAE ${r.forecastHoldoutMae.toFixed(2)} vs naive-mean ${r.forecastNaiveMae.toFixed(2)}.`;
   }
   if (has(q, 'why', 'critical')) {
-    const worst = rows[0];
+    const worst = worstRow;
     return (
       `${medicine.name} is most at risk at ${worst.facilityName}: ${worst.stock} units at ${worst.avgDaily.toFixed(2)}/day = ${worst.days.toFixed(1)} days cover (${worst.band}), ` +
       `stockout ${worst.stockoutDate}. Lead time ${worst.leadTimeDays} days, safety stock ${worst.safetyStock} units, reorder point ${worst.reorderPoint} — ` +
@@ -140,7 +128,7 @@ function facilityAnswer(q, data) {
       (f.shortName && q.includes(normalize(f.shortName)))
   );
   if (!facility || has(q, 'critical', 'transfer')) return null;
-  const pending = pendingOf(data);
+  const pending = pendingProposals(data.proposals);
   const rows = data.stockouts.filter((r) => r.facilityId === facility.id);
   const critical = rows.filter((r) => r.band === 'CRITICAL');
   const worst = [...rows].sort((a, b) => a.days - b.days)[0];
@@ -149,7 +137,7 @@ function facilityAnswer(q, data) {
   return `${facility.name}: ${rows.length} stock lines, ${critical.length} critical. Worst is ${worst ? `${worst.medicineName} at ${worst.days.toFixed(1)} days` : 'none'}. Pending transfers: ${incoming} incoming, ${outgoing} outgoing.`;
 }
 
-/** @param {Array<any>} stockouts @returns {string} */
+/** @param {import('./types.js').StockoutRow[]} stockouts @returns {string} */
 function forecastSummary(stockouts) {
   const n = stockouts.length || 1;
   const mae = stockouts.reduce((a, r) => a + (r.forecastHoldoutMae || 0), 0) / n;
@@ -222,7 +210,7 @@ function summaryTopicAnswer(q, data) {
     return null;
   }
   const { proposals, kpis } = data;
-  const pending = proposals.filter((p) => p.status === 'PENDING');
+  const pending = pendingProposals(proposals);
   return `Today (simulated): ${kpis.totalPairs} stock lines, ${kpis.criticalCount} critical, ${kpis.predictedStockouts} predicted, ${kpis.expiringSoon} expiring (${inr(kpis.wastageValue)} at risk), ${pending.length} pending transfers, procurement ${inr(kpis.totalProcurementCost)}.`;
 }
 
@@ -248,7 +236,7 @@ function topicAnswer(q, data) {
  */
 export function answerQuestion(question, data) {
   const q = normalize(question);
-  const pending = pendingOf(data);
+  const pending = pendingProposals(data.proposals);
   if (!q || /^(hi|hello|hey|namaste)\b/.test(q)) {
     return `Hello! ${data.kpis.criticalCount} critical stockouts, ${pending.length} pending transfers, ${data.kpis.expiringSoon} batches expiring soon (simulated). Ask about stockouts, expiry, transfers, procurement, a medicine, or a facility.`;
   }

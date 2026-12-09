@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSupply, useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
-import { inr } from '../services';
+import { inr } from '../services/index.js';
 import { runScenario } from '../services/simulation.js';
 import { Th } from '../components/ui.jsx';
 

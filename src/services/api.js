@@ -46,9 +46,10 @@ const base = () => {
 export const isApiConfigured = () => base() !== '';
 
 /**
+ * @template T
  * @param {string} path
  * @param {RequestInit} [opts]
- * @returns {Promise<any>} parsed JSON body, or null when unconfigured
+ * @returns {Promise<T | null>} parsed JSON body, or null when unconfigured
  */
 async function req(path, opts = {}) {
   if (!base()) return null;
@@ -67,11 +68,15 @@ async function req(path, opts = {}) {
     throw new ApiError('Backend unreachable');
   }
   const body = await res.json().catch(() => null);
-  if (!res.ok) throw new ApiError(body?.error ?? `HTTP ${res.status}`, res.status);
+  if (!res.ok) {
+    const message =
+      body && typeof body.error === 'string' && body.error ? body.error : `HTTP ${res.status}`;
+    throw new ApiError(message, res.status);
+  }
   return body;
 }
 
-/** @returns {Promise<any>} health payload, or null when unset/unreachable */
+/** @returns {Promise<import('./types.js').ApiHealth | null>} health payload, or null when unset/unreachable */
 export async function healthCheck() {
   try {
     return await req('/api/health');
@@ -83,7 +88,7 @@ export async function healthCheck() {
 /**
  * @param {string} username
  * @param {string} password
- * @returns {Promise<any>} `{ token, user }`, or null when unconfigured
+ * @returns {Promise<import('./types.js').ApiLoginResult | null>} `{ token, user }`, or null when unconfigured
  */
 export async function login(username, password) {
   // Drop any previous session first: a failed re-login must not leave the
@@ -93,7 +98,7 @@ export async function login(username, password) {
     method: 'POST',
     body: JSON.stringify({ username, password })
   });
-  token = result?.token ?? '';
+  token = typeof result?.token === 'string' ? result.token : '';
   return result;
 }
 
@@ -103,7 +108,7 @@ export async function login(username, password) {
  * the call (the error still propagates so callers can warn that server-side
  * revocation may not have happened). No-op returning null when unconfigured
  * (demo mode) or when there is no session token.
- * @returns {Promise<any>} `{ ok: true }`, or null when unconfigured/no session
+ * @returns {Promise<import('./types.js').ApiLogoutResult | null>} `{ ok: true }`, or null when unconfigured/no session
  */
 export async function logout() {
   if (!base() || !token) {
@@ -117,12 +122,15 @@ export async function logout() {
   }
 }
 
+/** @returns {Promise<import('./types.js').ApiInventoryResult | null>} */
 export const fetchInventory = () => req('/api/inventory');
+/** @returns {Promise<import('./types.js').ApiTransfersResult | null>} */
 export const fetchTransfers = () => req('/api/transfers');
 
 /**
  * @param {string} id transfer id, e.g. TRF-004
- * @param {'approve' | 'deny'} decision
+ * @param {import('./types.js').TransferDecision} decision
+ * @returns {Promise<import('./types.js').ApiTransferDecisionResult | null>}
  */
 export const decideTransfer = (id, decision) =>
   req(`/api/transfers/${encodeURIComponent(id)}/${encodeURIComponent(decision)}`, {

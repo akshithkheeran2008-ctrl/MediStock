@@ -1,7 +1,7 @@
 import { useMemo, useState } from 'react';
 import { useSupply } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
-import { inr } from '../services';
+import { inr } from '../services/index.js';
 
 const BAND_ORDER = { CRITICAL: 0, HIGH: 1, MEDIUM: 2, LOW: 3 };
 const BAND_COLOR = { CRITICAL: '#fb7185', HIGH: '#fb923c', MEDIUM: '#fbbf24', LOW: '#34d399' };
