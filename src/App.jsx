@@ -84,7 +84,11 @@ export default function App() {
         <Header />
         <LiveTicker />
 
-        <main id="main-content" className="mx-auto max-w-7xl px-4 pb-24 pt-6 md:px-6 md:pb-6">
+        <main
+          id="main-content"
+          tabIndex={-1}
+          className="mx-auto max-w-7xl px-4 pb-24 pt-6 outline-none md:px-6 md:pb-6"
+        >
           <ErrorBoundary>
             <Suspense fallback={<PageLoader />}>
               <ActivePage />

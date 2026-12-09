@@ -17,7 +17,8 @@ export default function NearestFacilities() {
   const criticalByFacility = (facilityId) =>
     stockouts.filter((r) => r.facilityId === facilityId && r.band === 'CRITICAL').length;
 
-  const list = status === 'ready' ? sorted : facilities;
+  const list =
+    status === 'ready' ? sorted : facilities.map((facility) => ({ ...facility, distanceKm: null }));
 
   return (
     <section aria-label="Nearest facilities" className="panel space-y-3 p-5">
@@ -71,7 +72,7 @@ export default function NearestFacilities() {
                 <span className="block truncate text-sm font-bold text-white">{f.fullName}</span>
                 <span className="block font-mono text-[10px] text-slate-400">{f.type}</span>
               </span>
-              {status === 'ready' && typeof f.distanceKm === 'number' && (
+              {typeof f.distanceKm === 'number' && (
                 <span className="shrink-0 font-mono text-xs font-bold text-cyan-300">
                   {f.distanceKm.toFixed(1)} km
                 </span>

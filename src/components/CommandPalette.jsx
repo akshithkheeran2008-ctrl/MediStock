@@ -17,7 +17,8 @@ import {
   Cross
 } from 'lucide-react';
 import { useUi, useSupply, NAV_ITEMS } from '../context/AppContext';
-import { sanitizeInput } from '../utils/sanitize.js';
+import { validateSearchQuery } from '../security/validators.js';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility.js';
 
 const ICON_MAP = {
   LayoutDashboard: LayoutDashboard,
@@ -33,6 +34,8 @@ const MODAL_CONTENT_CLASS = `relative w-full max-w-lg rounded-2xl border border-
 
 function Modal({ children }) {
   const { commandPaletteOpen, setCommandPaletteOpen } = useUi();
+  const dialogRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useDialogAccessibility(commandPaletteOpen, dialogRef, () => setCommandPaletteOpen(false));
 
   if (!commandPaletteOpen) return null;
 
@@ -49,7 +52,15 @@ function Modal({ children }) {
       className="fixed inset-0 z-[100] flex items-start justify-center bg-black/70 px-4 pt-[10vh] backdrop-blur-sm"
       onClick={handleOverlayClick}
     >
-      <div className={MODAL_CONTENT_CLASS} onClick={handleContentClick}>
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Command palette"
+        tabIndex={-1}
+        className={MODAL_CONTENT_CLASS}
+        onClick={handleContentClick}
+      >
         {children}
         <div className="flex items-center justify-between border-t border-cyan-400/10 bg-[#070b20] px-4 py-2 rounded-b-2xl">
           <div className="flex items-center gap-2 font-mono text-[10px] text-slate-400">
@@ -194,7 +205,7 @@ function MedicinesSection({ query, setQuery, setCommandPaletteOpen }) {
       {filteredMedicines.map((medicine) => {
         const worst = stockouts
           .filter((r) => r.medicineId === medicine.id)
-          .sort((a, b) => a.daysToStockout - b.daysToStockout)[0];
+          .sort((a, b) => a.days - b.days)[0];
         return (
           <button
             key={medicine.id}
@@ -206,7 +217,9 @@ function MedicinesSection({ query, setQuery, setCommandPaletteOpen }) {
               <div className="font-semibold">{medicine.name}</div>
               <div className="text-xs text-slate-400">
                 {medicine.category} · {`₹${medicine.unitCost}/unit`}
-                {worst ? ` · worst: ${worst.daysToStockout} days left @ ${worst.facilityName}` : ''}
+                {worst
+                  ? ` · worst: ${worst.days.toFixed(1)} days left @ ${worst.facilityName}`
+                  : ''}
               </div>
             </div>
             <span className="font-mono text-[10px] text-slate-400">{medicine.id}</span>
@@ -228,10 +241,7 @@ export default function CommandPalette() {
   const inputRef = useRef(/** @type {HTMLInputElement | null} */ (null));
 
   useEffect(() => {
-    if (commandPaletteOpen) {
-      setQuery('');
-      setTimeout(() => inputRef.current?.focus(), 50);
-    }
+    if (commandPaletteOpen) setQuery('');
   }, [commandPaletteOpen]);
 
   return (
@@ -241,7 +251,10 @@ export default function CommandPalette() {
         <input
           ref={inputRef}
           value={query}
-          onChange={(e) => setQuery(sanitizeInput(e.target.value))}
+          onChange={(e) => {
+            const result = validateSearchQuery(e.target.value);
+            setQuery(result.ok ? result.value : '');
+          }}
           placeholder="Search modules, medicines, or actions..."
           aria-label="Search modules, medicines, or actions"
           className="w-full bg-transparent text-sm text-white placeholder:text-slate-400 focus:outline-none"

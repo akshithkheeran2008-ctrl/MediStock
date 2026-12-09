@@ -15,13 +15,18 @@ export default function ToastContainer() {
   const { toasts } = useUi();
 
   return (
-    <div className="fixed bottom-4 right-4 z-[1000] space-y-2 pointer-events-none">
+    <div
+      aria-live="polite"
+      aria-atomic="false"
+      className="fixed bottom-4 right-4 z-[1000] space-y-2 pointer-events-none"
+    >
       {toasts.map((toast) => {
         const borderClass = TONE_BORDER_CLASSES[toast.tone] || DEFAULT_BORDER_CLASS;
 
         return (
           <div
             key={toast.id}
+            role="status"
             className={`panel pointer-events-auto w-84 border-l-4 p-3.5 shadow-2xl transition-all animate-bounce-subtle ${borderClass}`}
           >
             <div className="text-xs font-bold text-white flex items-center justify-between">

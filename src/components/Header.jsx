@@ -72,7 +72,7 @@ function NotificationDropdown({ onNavigate }) {
             )}
             {criticals.map((row) => (
               <button
-                key={row.key}
+                key={`${row.facilityId}-${row.medicineId}`}
                 onClick={() => handleSelect('stockouts')}
                 className="flex w-full cursor-pointer items-start gap-3 border-b border-cyan-400/5 px-4 py-3 text-left transition hover:bg-cyan-400/5"
               >

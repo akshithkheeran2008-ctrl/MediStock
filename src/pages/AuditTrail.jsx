@@ -14,7 +14,7 @@ import { useUi } from '../context/AppContext.jsx';
 import SectionHeader from '../components/SectionHeader.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { verifyChain } from '../services/audit.js';
-import { sanitizeInput } from '../utils/sanitize.js';
+import { validateSearchQuery } from '../security/validators.js';
 
 const PAGE_SIZE = 10;
 
@@ -180,7 +180,8 @@ export default function AuditTrail() {
             type="text"
             value={searchTerm}
             onChange={(e) => {
-              setSearchTerm(sanitizeInput(e.target.value));
+              const result = validateSearchQuery(e.target.value);
+              setSearchTerm(result.ok ? result.value : '');
               setPage(1);
             }}
             placeholder="Search action logs..."
@@ -202,16 +203,33 @@ export default function AuditTrail() {
           </span>
         </div>
         <div className="overflow-x-auto">
-          <table className="w-full text-left font-mono text-xs" aria-label="Cryptographic action history">
+          <table
+            className="w-full text-left font-mono text-xs"
+            aria-label="Cryptographic action history"
+          >
             <thead>
               <tr className="border-b border-cyan-400/10 text-slate-400">
-                <th scope="col" className="pb-2 font-normal">Timestamp</th>
-                <th scope="col" className="pb-2 font-normal">Log ID</th>
-                <th scope="col" className="pb-2 font-normal">Actor</th>
-                <th scope="col" className="pb-2 font-normal">Action Performed</th>
-                <th scope="col" className="pb-2 font-normal">Target Entity</th>
-                <th scope="col" className="pb-2 font-normal">SHA-256 Hash</th>
-                <th scope="col" className="pb-2 font-normal">Attested</th>
+                <th scope="col" className="pb-2 font-normal">
+                  Timestamp
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Log ID
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Actor
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Action Performed
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Target Entity
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  SHA-256 Hash
+                </th>
+                <th scope="col" className="pb-2 font-normal">
+                  Attested
+                </th>
               </tr>
             </thead>
             <tbody className="divide-y divide-cyan-400/5">

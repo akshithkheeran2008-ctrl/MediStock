@@ -5,7 +5,7 @@ import SectionHeader from '../components/SectionHeader.jsx';
 import Pagination from '../components/Pagination.jsx';
 import { formatDate } from '../services';
 import { RISK_STYLES } from '../constants/risk.js';
-import { sanitizeInput } from '../utils/sanitize.js';
+import { validateSearchQuery } from '../security/validators.js';
 
 const BANDS = ['all', 'CRITICAL', 'HIGH', 'MEDIUM', 'LOW'];
 const PAGE_SIZE = 10;
@@ -118,7 +118,8 @@ export default function Stockouts() {
             type="text"
             value={searchTerm}
             onChange={(e) => {
-              setSearchTerm(sanitizeInput(e.target.value));
+              const result = validateSearchQuery(e.target.value);
+              setSearchTerm(result.ok ? result.value : '');
               setListPage(1);
             }}
             placeholder="Search medicine or facility..."
@@ -132,8 +133,7 @@ export default function Stockouts() {
         <div className="mb-3 flex items-center justify-between border-b border-cyan-400/10 pb-3">
           <h2 className="text-lg font-bold text-white">All Medicine × Facility Pairs</h2>
           <span className="font-mono text-xs text-slate-400">
-            Showing {paginated.length} of {filtered.length} pairs · Page {safePage} of{' '}
-            {totalPages}
+            Showing {paginated.length} of {filtered.length} pairs · Page {safePage} of {totalPages}
           </span>
         </div>
         {filtered.length === 0 ? (
@@ -142,17 +142,36 @@ export default function Stockouts() {
           </div>
         ) : (
           <div className="hidden overflow-x-auto md:block">
-            <table className="w-full text-left font-mono text-xs" aria-label="All medicine by facility pairs">
+            <table
+              className="w-full text-left font-mono text-xs"
+              aria-label="All medicine by facility pairs"
+            >
               <thead>
                 <tr className="border-b border-cyan-400/10 text-slate-400">
-                  <th scope="col" className="pb-2 font-normal">Medicine</th>
-                  <th scope="col" className="pb-2 font-normal">Facility</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Stock</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Use / Day</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Days Left</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Trend</th>
-                  <th scope="col" className="pb-2 font-normal">Stockout Date</th>
-                  <th scope="col" className="pb-2 text-right font-normal">Risk</th>
+                  <th scope="col" className="pb-2 font-normal">
+                    Medicine
+                  </th>
+                  <th scope="col" className="pb-2 font-normal">
+                    Facility
+                  </th>
+                  <th scope="col" className="pb-2 text-right font-normal">
+                    Stock
+                  </th>
+                  <th scope="col" className="pb-2 text-right font-normal">
+                    Use / Day
+                  </th>
+                  <th scope="col" className="pb-2 text-right font-normal">
+                    Days Left
+                  </th>
+                  <th scope="col" className="pb-2 text-right font-normal">
+                    Trend
+                  </th>
+                  <th scope="col" className="pb-2 font-normal">
+                    Stockout Date
+                  </th>
+                  <th scope="col" className="pb-2 text-right font-normal">
+                    Risk
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-cyan-400/5">

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import PropTypes from 'prop-types';
 import {
   BrainCircuit,
@@ -12,6 +12,7 @@ import {
   X
 } from 'lucide-react';
 import { useUi } from '../context/AppContext';
+import { useDialogAccessibility } from '../hooks/useDialogAccessibility.js';
 
 /**
  * Mobile "More" bottom sheet (opened from the tab bar). Holds the two
@@ -53,18 +54,8 @@ export default function MoreSheet({ open, onClose }) {
   const { setPage, canInstall, isIOS, isStandalone, showIosInstructions, promptInstall } = useUi();
   const [showIosSteps, setShowIosSteps] = useState(false);
   const closeRef = useRef(/** @type {HTMLButtonElement | null} */ (null));
-
-  // Escape closes the sheet; focus moves to the Close button on open so
-  // keyboard users land inside the dialog instead of behind it.
-  useEffect(() => {
-    if (!open) return;
-    const handleKeyDown = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    closeRef.current?.focus();
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [open, onClose]);
+  const dialogRef = useRef(/** @type {HTMLDivElement | null} */ (null));
+  useDialogAccessibility(open, dialogRef, onClose, closeRef);
 
   if (!open) return null;
 
@@ -85,13 +76,16 @@ export default function MoreSheet({ open, onClose }) {
   };
 
   return (
-    <div className="fixed inset-0 z-[90] md:hidden" role="dialog" aria-label="More options">
-      <button
-        aria-label="Close menu"
-        onClick={onClose}
-        className="absolute inset-0 cursor-pointer bg-black/60"
-      />
-      <div className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-cyan-400/15 bg-[#070b20] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl">
+    <div className="fixed inset-0 z-[90] md:hidden">
+      <div aria-hidden="true" onClick={onClose} className="absolute inset-0 bg-black/60" />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="More options"
+        tabIndex={-1}
+        className="absolute inset-x-0 bottom-0 rounded-t-2xl border-t border-cyan-400/15 bg-[#070b20] px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 shadow-2xl"
+      >
         <div className="mx-auto mb-3 h-1 w-10 rounded-full bg-slate-600" />
         <div className="mb-2 flex items-center justify-between">
           <span className="label">More</span>
