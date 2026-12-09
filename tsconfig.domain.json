@@ -16,6 +16,7 @@
   },
   "exclude": ["node_modules", "dist", "coverage"],
   "include": [
+    "src/backend/**/*.js",
     "src/constants/**/*.js",
     "src/data/**/*.js",
     "src/hooks/**/*.js",
