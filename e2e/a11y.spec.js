@@ -44,8 +44,7 @@ test.describe('axe accessibility audit (real browser, incl. color-contrast)', ()
 
       await page.addScriptTag({ path: AXE_PATH });
       const results = await page.evaluate(async () => {
-        // eslint-disable-next-line no-undef
-        return await axe.run(document, {
+        return await window.axe.run(document, {
           runOnly: { type: 'tag', values: ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] }
         });
       });
@@ -60,11 +59,10 @@ test.describe('axe accessibility audit (real browser, incl. color-contrast)', ()
         }))
       }));
       // Per-page counts land in the run output for before/after reporting.
-      // eslint-disable-next-line no-console -- per-page counts for reporting
-      console.log(
+      process.stdout.write(
         `[axe-e2e:${route}] violations=${summary.length} ` +
           `nodes=${summary.reduce((s, v) => s + v.nodes.length, 0)} ` +
-          `incomplete=${results.incomplete.map((v) => v.id).join(',') || 'none'}`
+          `incomplete=${results.incomplete.map((v) => v.id).join(',') || 'none'}\n`
       );
       expect(summary, JSON.stringify(summary, null, 2)).toEqual([]);
     });
