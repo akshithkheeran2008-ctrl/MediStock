@@ -81,6 +81,8 @@ Facility B 100→79, FEFO batch preserved), duplicate approve blocked with
 409, transaction rollback with generic non-leaking 500 on a forced
 mid-transaction failure, deny, audit persistence, and persistence across
 database close/reopen. Full suite: 263 tests, 97.13% line coverage.
+ESLint passes with 0 errors and 0 warnings, with no `eslint-disable`
+comments in the codebase.
 
 ## Remaining production work
 
