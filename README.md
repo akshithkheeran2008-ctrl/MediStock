@@ -84,7 +84,8 @@ may expire before being consumed. A transfer proposal is generated automatically
   (`src/services/api.js`) activates only when `VITE_API_URL` is set.
 - **`tests/` + `e2e/`** — 263 unit/integration tests (97.13% line coverage) and
   18 Playwright real-browser tests including axe WCAG A/AA audits of all
-  11 pages with color-contrast.
+  11 pages with color-contrast. ESLint passes with 0 errors and
+  0 warnings, and the codebase contains no `eslint-disable` comments.
 
 ## Complexity
 
