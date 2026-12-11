@@ -56,6 +56,11 @@
    inner top highlight and a deep soft shadow. */
 .chatbot-panel {
   position: fixed;
+  background: #ffffff;
+  border-color: #cbd5e1;
+  color: #0f172a;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 .panel {
