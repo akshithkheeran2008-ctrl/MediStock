@@ -137,6 +137,14 @@ audit entry. Scenario Simulation runs on a deep clone and never mutates the
 original simulated dataset. Simulated date is 7 Dec 2026, so expiry and
 stockout dates are reproducible.
 
+## Dataset
+
+The full simulated dataset is visible in [`data/`](data/) as
+[`medistock-dataset.json`](data/medistock-dataset.json) and
+[`medistock-dataset.csv`](data/medistock-dataset.csv) — 6 facilities,
+15 medicines, 81 stock rows, 156 batches — exported from the app's source of
+truth, `src/data/inventory.js`. See [`data/README.md`](data/README.md).
+
 ```bash
 npm run test:e2e     # Playwright real-browser tests (install Chromium first)
 ```
