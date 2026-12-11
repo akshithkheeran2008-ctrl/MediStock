@@ -1,0 +1,5 @@
+steps:
+- name: "gcr.io/cloud-builders/docker"
+  args: ["build", "-f", "Dockerfile.frontend", "-t", "asia-south1-docker.pkg.dev/gdp-event-6mhyr7/cloud-run-source-deploy/medistock-ui", "."]
+images:
+- "asia-south1-docker.pkg.dev/gdp-event-6mhyr7/cloud-run-source-deploy/medistock-ui"
