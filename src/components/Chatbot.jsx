@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { MessageCircle, Send, X } from 'lucide-react';
+import { Send, Sparkles, X } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import { answerQuestion, CHAT_SUGGESTIONS } from '../services/chatbot.js';
 import { validateSearchQuery } from '../security/validators.js';
@@ -16,12 +16,12 @@ function ChatToggle({ open, toggleRef, onToggle }) {
       aria-controls={open ? 'medistock-chat-panel' : undefined}
       aria-haspopup="dialog"
       aria-label={open ? 'Close MediStock Assistant chatbot' : 'Open MediStock Assistant chatbot'}
-      className="btn-neon fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full md:bottom-6 md:right-6"
+      className="fixed bottom-24 right-4 z-[90] flex h-14 w-14 items-center justify-center rounded-full border border-slate-200 bg-white text-indigo-600 shadow-xl shadow-slate-900/20 hover:bg-slate-50 focus:outline-none focus:ring-2 focus:ring-indigo-500 md:bottom-6 md:right-6"
     >
       {open ? (
-        <X className="h-6 w-6" aria-hidden="true" />
+        <X className="h-6 w-6 text-slate-700" aria-hidden="true" />
       ) : (
-        <MessageCircle className="h-6 w-6" aria-hidden="true" />
+        <Sparkles className="h-7 w-7" aria-hidden="true" />
       )}
     </button>
   );
