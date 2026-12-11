@@ -26,19 +26,33 @@ def run_agentic_query(question: str, records: list) -> dict:
         "hospital names, or expiry dates. Always state that redistribution transfers require human & regulatory approval."
     )
 
-    try:
-        client = genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)
-        response = client.models.generate_content(
-            model=GEMINI_MODEL,
-            contents=f"Grounded Dataset Analytics:\n{json.dumps(grounded_context, default=str)}\n\nUser Question: {question}",
-            config=types.GenerateContentConfig(system_instruction=system_instruction, temperature=0.2),
-        )
-        answer = response.text
-    except Exception as e:
+    candidates = [
+        ("us-central1", "gemini-2.0-flash-001"),
+        ("us-central1", "gemini-2.5-flash-preview-05-20"),
+        ("us-central1", "gemini-1.5-flash-002"),
+        ("asia-south1", "gemini-2.0-flash-001"),
+        ("global", "gemini-2.5-flash-lite"),
+    ]
+    answer = None
+    last_err = ""
+    for loc, mod in candidates:
+        try:
+            client = genai.Client(vertexai=True, project=PROJECT_ID, location=loc)
+            response = client.models.generate_content(
+                model=mod,
+                contents=f"Grounded Dataset Analytics:\n{json.dumps(grounded_context, default=str)}\n\nUser Question: {question}",
+                config=types.GenerateContentConfig(system_instruction=system_instruction, temperature=0.2),
+            )
+            answer = response.text
+            break
+        except Exception as e:
+            last_err = str(e)
+
+    if not answer:
         answer = (
             f"Grounded Analysis ({len(records)} items across {len(grounded_context['hospitals'])} hospitals): "
             f"{len(critical_items)} critical/high-risk items, {len(expiring_items)} expiring within 30 days, "
-            f"and {len(redistributions)} redistribution opportunities identified. (Vertex AI note: {str(e)})"
+            f"and {len(redistributions)} redistribution opportunities identified. (Vertex AI note: {last_err})"
         )
 
     return {
