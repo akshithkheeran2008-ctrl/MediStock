@@ -1,0 +1,7 @@
+medicine_name,hospital_name,available_stock,daily_usage,minimum_stock,expiry_date,location
+Paracetamol 500mg,City General Hospital,120,45,150,2026-12-28,Bengaluru
+Paracetamol 500mg,Apollo District Care,1800,30,200,2027-08-15,Bengaluru
+Amoxicillin 250mg,City General Hospital,90,35,120,2026-12-22,Bengaluru
+Amoxicillin 250mg,St Johns Medical Centre,1400,25,180,2027-06-10,Mysuru
+Insulin Glargine,District Trauma Unit,25,12,60,2026-12-20,Chikkamagaluru
+Insulin Glargine,Metro Specialty Hospital,450,10,80,2027-05-01,Bengaluru
