@@ -98,7 +98,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
         <button
           type="submit"
           aria-label="Send message"
-          className="btn-neon flex h-11 w-11 shrink-0 items-center justify-center rounded-xl"
+          className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl border border-indigo-200 bg-white text-indigo-600 shadow-sm hover:bg-indigo-50 focus:outline-none focus:ring-2 focus:ring-indigo-500"
         >
           <Send className="h-5 w-5" aria-hidden="true" />
         </button>
