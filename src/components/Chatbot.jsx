@@ -60,13 +60,22 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
     setPos({ x, y });
   };
 
-  const onDragEnd = () => {
-    dragRef.current = null;
-  };
+  const lastTapRef = useRef(0);
 
-  const onHeaderDoubleClick = () => {
-    if (dragRef.current && dragRef.current.moved > 5) return;
-    setMaximized((v) => !v);
+  const onDragEnd = () => {
+    const d = dragRef.current;
+    dragRef.current = null;
+    // Double-tap / double-click on the header (mouse or touch) toggles maximize.
+    // A real drag (moved > 5px) never toggles.
+    if (d && d.moved <= 5) {
+      const now = Date.now();
+      if (now - lastTapRef.current < 350) {
+        lastTapRef.current = 0;
+        setMaximized((v) => !v);
+      } else {
+        lastTapRef.current = now;
+      }
+    }
   };
 
   return (
@@ -79,7 +88,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       }}
       aria-modal="false"
       aria-label="MediStock Assistant chatbot"
-      className={`panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex flex-col md:bottom-24 md:right-6 ${maximized ? 'max-h-[75vh] w-[min(94vw,560px)]' : 'max-h-[55vh] w-[min(92vw,320px)]'}`}
+      className={`panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex flex-col md:bottom-24 md:right-6 ${maximized ? 'max-h-[88vh] w-[min(96vw,800px)]' : 'max-h-[55vh] w-[min(92vw,320px)]'}`}
       style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined}
     >
       <header
@@ -88,13 +97,12 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
         onPointerMove={onDragMove}
         onPointerUp={onDragEnd}
         onPointerCancel={onDragEnd}
-        onDoubleClick={onHeaderDoubleClick}
-        title="Drag to move · Double-click to maximize"
+        title="Drag to move · Double-tap / double-click to maximize"
       >
         <GripVertical className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold text-slate-900">MediStock Assistant</h2>
-          <p className="text-xs text-slate-500">Drag to move · Double-click to maximize</p>
+          <p className="text-xs text-slate-500">Drag to move · Double-tap to maximize</p>
         </div>
         <button
           type="button"
