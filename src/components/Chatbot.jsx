@@ -88,7 +88,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       }}
       aria-modal="false"
       aria-label="MediStock Assistant chatbot"
-      className={`panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex flex-col md:bottom-24 md:right-6 ${maximized ? 'max-h-[88vh] w-[min(96vw,800px)]' : 'max-h-[55vh] w-[min(92vw,320px)]'}`}
+      className={`panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex flex-col md:bottom-24 md:right-6 ${maximized ? 'h-[88vh] w-[min(96vw,800px)]' : 'h-[55vh] w-[min(92vw,320px)]'}`}
       style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined}
     >
       <header
