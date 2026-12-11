@@ -55,8 +55,8 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
             key={m.id}
             className={
               m.role === 'user'
-                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-cyan-100 px-3 py-2 text-sm text-cyan-900'
-                : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-slate-100 px-3 py-2 text-sm text-slate-800'
+                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-blue-600 px-3 py-2 text-sm text-white'
+                : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-gray-200 px-3 py-2 text-sm text-gray-900'
             }
           >
             {m.text}
