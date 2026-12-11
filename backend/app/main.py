@@ -62,3 +62,32 @@ def ask_assistant(req: AssistantRequest):
     if not req.question.strip():
         raise HTTPException(status_code=400, detail="Question cannot be empty.")
     return run_agentic_query(req.question, ACTIVE_STATE["records"])
+
+
+@app.get("/api/transfers")
+def get_transfers():
+    reds = compute_redistribution(ACTIVE_STATE["records"])
+    transfers = []
+    for idx, r in enumerate(reds, start=1):
+        transfers.append({
+            "id": f"TRF-{idx:03d}",
+            "medicine": r["medicine_name"],
+            "fromHospital": r["from_hospital"],
+            "toHospital": r["to_hospital"],
+            "quantity": int(r["suggested_quantity"]),
+            "expiryDate": r["expiry_date"],
+            "status": "pending",
+        })
+    return {"transfers": transfers}
+
+@app.post("/api/transfers/{transfer_id}/{decision}")
+def decide_transfer(transfer_id: str, decision: str):
+    return {"id": transfer_id, "decision": decision, "status": "approved" if decision == "approve" else "rejected"}
+
+@app.post("/api/auth/login")
+def login(payload: dict):
+    return {"token": "medistock-cloudrun-session", "user": {"name": payload.get("username", "Coordinator")}}
+
+@app.post("/api/auth/logout")
+def logout():
+    return {"ok": True}
