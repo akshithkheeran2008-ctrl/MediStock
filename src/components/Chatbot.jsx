@@ -39,9 +39,9 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       aria-label="MediStock Assistant chatbot"
       className="panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
     >
-      <header className="border-b border-cyan-400/10 px-4 py-3">
-        <h2 className="text-sm font-bold text-white">MediStock Assistant</h2>
-        <p className="text-xs text-slate-400">Simulated demo data</p>
+      <header className="border-b border-slate-200 px-4 py-3">
+        <h2 className="text-sm font-bold text-slate-900">MediStock Assistant</h2>
+        <p className="text-xs text-slate-500">Simulated demo data</p>
       </header>
 
       <div
@@ -55,8 +55,8 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
             key={m.id}
             className={
               m.role === 'user'
-                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-cyan-400/15 px-3 py-2 text-sm text-cyan-50'
-                : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-white/[0.04] px-3 py-2 text-sm text-slate-200'
+                ? 'ml-auto w-fit max-w-[85%] rounded-2xl rounded-br-sm bg-cyan-100 px-3 py-2 text-sm text-cyan-900'
+                : 'mr-auto w-fit max-w-[85%] rounded-2xl rounded-bl-sm bg-slate-100 px-3 py-2 text-sm text-slate-800'
             }
           >
             {m.text}
@@ -70,7 +70,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
             key={s}
             type="button"
             onClick={() => ask(s)}
-            className="min-h-[44px] rounded-full border border-cyan-400/20 px-2.5 py-1 text-xs text-cyan-200 hover:bg-cyan-400/10 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+            className="min-h-[44px] rounded-full border border-cyan-600/30 px-2.5 py-1 text-xs text-cyan-700 hover:bg-cyan-50 focus:outline-none focus:ring-2 focus:ring-cyan-500"
           >
             {s}
           </button>
@@ -78,7 +78,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       </div>
 
       <form
-        className="flex items-center gap-2 border-t border-cyan-400/10 px-3 py-3"
+        className="flex items-center gap-2 border-t border-slate-200 px-3 py-3"
         onSubmit={(e) => {
           e.preventDefault();
           ask(input);
@@ -93,7 +93,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder="Ask MediStock…"
-          className="min-h-[44px] flex-1 rounded-xl border border-cyan-400/20 bg-white/[0.03] px-3 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:ring-2 focus:ring-cyan-300"
+          className="min-h-[44px] flex-1 rounded-xl border border-slate-300 bg-white px-3 text-sm text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-cyan-500"
         />
         <button
           type="submit"
