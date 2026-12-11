@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Send, Sparkles, X } from 'lucide-react';
+import { GripVertical, Send, Sparkles, X } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import { answerQuestion, CHAT_SUGGESTIONS } from '../services/chatbot.js';
 import { validateSearchQuery } from '../security/validators.js';
@@ -28,9 +28,41 @@ function ChatToggle({ open, toggleRef, onToggle }) {
 }
 
 function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef }) {
+  /** @type {import('react').RefObject<HTMLElement | null>} */
+  const panelRef = useRef(null);
+  /** @type {import('react').RefObject<{ dx: number; dy: number; w: number; h: number } | null>} */
+  const dragRef = useRef(null);
+  const [pos, setPos] = useState(/** @type {{ x: number; y: number } | null} */ (null));
+
+  const onDragStart = (e) => {
+    const el = panelRef.current;
+    if (!el) return;
+    const rect = el.getBoundingClientRect();
+    dragRef.current = {
+      dx: e.clientX - rect.left,
+      dy: e.clientY - rect.top,
+      w: rect.width,
+      h: rect.height
+    };
+    e.currentTarget.setPointerCapture(e.pointerId);
+  };
+
+  const onDragMove = (e) => {
+    const d = dragRef.current;
+    if (!d) return;
+    const x = Math.min(Math.max(0, e.clientX - d.dx), window.innerWidth - 80);
+    const y = Math.min(Math.max(0, e.clientY - d.dy), window.innerHeight - 80);
+    setPos({ x, y });
+  };
+
+  const onDragEnd = () => {
+    dragRef.current = null;
+  };
+
   return (
     <section
       id="medistock-chat-panel"
+      ref={panelRef}
       role="dialog"
       onKeyDown={(e) => {
         if (e.key === 'Escape') close();
@@ -38,10 +70,29 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       aria-modal="false"
       aria-label="MediStock Assistant chatbot"
       className="panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
+      style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined}
     >
-      <header className="border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-bold text-slate-900">MediStock Assistant</h2>
-        <p className="text-xs text-slate-500">Simulated demo data</p>
+      <header
+        className="flex cursor-move touch-none items-center gap-2 border-b border-slate-200 px-4 py-3 select-none"
+        onPointerDown={onDragStart}
+        onPointerMove={onDragMove}
+        onPointerUp={onDragEnd}
+        onPointerCancel={onDragEnd}
+        title="Drag to move the chatbot"
+      >
+        <GripVertical className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
+        <div className="min-w-0 flex-1">
+          <h2 className="text-sm font-bold text-slate-900">MediStock Assistant</h2>
+          <p className="text-xs text-slate-500">Simulated demo data · drag to move</p>
+        </div>
+        <button
+          type="button"
+          onClick={close}
+          aria-label="Close MediStock Assistant chatbot"
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          <X className="h-5 w-5" aria-hidden="true" />
+        </button>
       </header>
 
       <div
