@@ -30,7 +30,7 @@ function ChatToggle({ open, toggleRef, onToggle }) {
 function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef }) {
   /** @type {import('react').RefObject<HTMLElement | null>} */
   const panelRef = useRef(null);
-  /** @type {import('react').RefObject<{ dx: number; dy: number; w: number; h: number } | null>} */
+  /** @type {import('react').RefObject<{ dx: number; dy: number; w: number; h: number; moved: number; startX: number; startY: number } | null>} */
   const dragRef = useRef(null);
   const [pos, setPos] = useState(/** @type {{ x: number; y: number } | null} */ (null));
   const [maximized, setMaximized] = useState(false);
@@ -43,7 +43,10 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       dx: e.clientX - rect.left,
       dy: e.clientY - rect.top,
       w: rect.width,
-      h: rect.height
+      h: rect.height,
+      moved: 0,
+      startX: e.clientX,
+      startY: e.clientY
     };
     e.currentTarget.setPointerCapture(e.pointerId);
   };
@@ -51,6 +54,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
   const onDragMove = (e) => {
     const d = dragRef.current;
     if (!d) return;
+    d.moved = Math.max(d.moved, Math.abs(e.clientX - d.startX) + Math.abs(e.clientY - d.startY));
     const x = Math.min(Math.max(0, e.clientX - d.dx), window.innerWidth - 80);
     const y = Math.min(Math.max(0, e.clientY - d.dy), window.innerHeight - 80);
     setPos({ x, y });
@@ -58,6 +62,11 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
 
   const onDragEnd = () => {
     dragRef.current = null;
+  };
+
+  const onHeaderDoubleClick = () => {
+    if (dragRef.current && dragRef.current.moved > 5) return;
+    setMaximized((v) => !v);
   };
 
   return (
@@ -70,7 +79,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       }}
       aria-modal="false"
       aria-label="MediStock Assistant chatbot"
-      className={`panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex flex-col md:bottom-24 md:right-6 ${maximized ? 'max-h-[85vh] w-[min(94vw,720px)]' : 'max-h-[55vh] w-[min(92vw,320px)]'}`}
+      className={`panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex flex-col md:bottom-24 md:right-6 ${maximized ? 'max-h-[75vh] w-[min(94vw,560px)]' : 'max-h-[55vh] w-[min(92vw,320px)]'}`}
       style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined}
     >
       <header
@@ -79,12 +88,13 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
         onPointerMove={onDragMove}
         onPointerUp={onDragEnd}
         onPointerCancel={onDragEnd}
-        title="Drag to move the chatbot"
+        onDoubleClick={onHeaderDoubleClick}
+        title="Drag to move · Double-click to maximize"
       >
         <GripVertical className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold text-slate-900">MediStock Assistant</h2>
-          <p className="text-xs text-slate-500">Drag the header to move · Simulated demo data</p>
+          <p className="text-xs text-slate-500">Drag to move · Double-click to maximize</p>
         </div>
         <button
           type="button"
