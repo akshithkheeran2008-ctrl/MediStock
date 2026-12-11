@@ -30,7 +30,7 @@ def run_agentic_query(question: str, records: list) -> dict:
     try:
         client = genai.Client(api_key=api_key) if api_key else genai.Client(vertexai=True, project=PROJECT_ID, location=LOCATION)
         response = client.models.generate_content(
-            model="gemini-2.5-flash",
+            model="gemini-3.5-flash-lite",
             contents=f"Grounded Dataset Analytics:\n{json.dumps(grounded_context, default=str)}\n\nUser Question: {question}",
             config=types.GenerateContentConfig(system_instruction=system_instruction, temperature=0.2),
         )
