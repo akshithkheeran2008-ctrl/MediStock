@@ -12,7 +12,7 @@ ACTIVE_STATE = {"dataset_id": "sample_default", "gcs_uri": "local://data/medisto
 
 def _load_default_dataset():
     for fname in ["medistock-dataset.csv", "sample_inventory.csv"]:
-        sample_path = os.path.join(os.path.dirname(__file__), "../../data", fname)
+        sample_path = os.path.join(os.path.dirname(__file__), "../data", fname)
         if os.path.exists(sample_path):
             with open(sample_path, "rb") as f:
                 try:
