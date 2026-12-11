@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { GripVertical, Send, Sparkles, X } from 'lucide-react';
+import { GripVertical, Maximize2, Minimize2, Send, Sparkles, X } from 'lucide-react';
 import { useSupply } from '../context/AppContext.jsx';
 import { answerQuestion, CHAT_SUGGESTIONS } from '../services/chatbot.js';
 import { validateSearchQuery } from '../security/validators.js';
@@ -33,6 +33,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
   /** @type {import('react').RefObject<{ dx: number; dy: number; w: number; h: number } | null>} */
   const dragRef = useRef(null);
   const [pos, setPos] = useState(/** @type {{ x: number; y: number } | null} */ (null));
+  const [maximized, setMaximized] = useState(false);
 
   const onDragStart = (e) => {
     const el = panelRef.current;
@@ -69,7 +70,7 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
       }}
       aria-modal="false"
       aria-label="MediStock Assistant chatbot"
-      className="panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex max-h-[70vh] w-[min(92vw,380px)] flex-col md:bottom-24 md:right-6"
+      className={`panel panel-corners chatbot-panel fixed bottom-40 right-4 z-[90] flex flex-col md:bottom-24 md:right-6 ${maximized ? 'max-h-[85vh] w-[min(94vw,720px)]' : 'max-h-[55vh] w-[min(92vw,320px)]'}`}
       style={pos ? { left: pos.x, top: pos.y, right: 'auto', bottom: 'auto' } : undefined}
     >
       <header
@@ -83,8 +84,21 @@ function ChatPanel({ close, listRef, messages, ask, input, setInput, inputRef })
         <GripVertical className="h-5 w-5 shrink-0 text-slate-400" aria-hidden="true" />
         <div className="min-w-0 flex-1">
           <h2 className="text-sm font-bold text-slate-900">MediStock Assistant</h2>
-          <p className="text-xs text-slate-500">Simulated demo data · drag to move</p>
+          <p className="text-xs text-slate-500">Drag the header to move · Simulated demo data</p>
         </div>
+        <button
+          type="button"
+          onClick={() => setMaximized((v) => !v)}
+          aria-label={maximized ? 'Restore chatbot to small size' : 'Maximize chatbot'}
+          title={maximized ? 'Restore to small size' : 'Maximize for a bigger view'}
+          className="flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 hover:text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500"
+        >
+          {maximized ? (
+            <Minimize2 className="h-4 w-4" aria-hidden="true" />
+          ) : (
+            <Maximize2 className="h-4 w-4" aria-hidden="true" />
+          )}
+        </button>
         <button
           type="button"
           onClick={close}
